@@ -26,6 +26,7 @@ const errorText = (data, status) => {
   const firstField = data?.errors ? Object.keys(data.errors)[0] : '';
   const raw = data?.message || data?.erreur || (firstField ? Object.values(data.errors).flat()[0] : 'Erreur API EtuVendo');
   const text = String(raw).toLowerCase();
+  if (firstField === 'audio' || text.includes('audio field must be a file') || text.includes('audio de cet enregistrement')) return 'Le format audio de ton téléphone n’est pas reconnu par le serveur. Mets l’application à jour puis réessaie.';
   if (data?.code === 'OTP_EMAIL_SEND_FAILED') return 'Ton adresse email a été acceptée, mais le service EtuVendo n’a pas réussi à envoyer le code. Ce n’est pas une erreur d’adresse. Réessaie dans quelques minutes ; si le problème continue, contacte l’administrateur.';
   if (text.includes('envoyer le code') || text.includes('code de vérification')) return 'Le service EtuVendo n’a pas réussi à envoyer le code. Vérifie ta connexion et réessaie dans quelques minutes.';
   if (firstField === 'email' && (text.includes('already been taken') || text.includes('unique') || text.includes('déjà utilisé') || text.includes('has already'))) return 'Cette adresse email est déjà utilisée. Essaie de te connecter.';
