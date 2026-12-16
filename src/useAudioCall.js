@@ -51,7 +51,15 @@ export function useAudioCall(conversationId, toast) {
       }
     };
     peer.onicecandidate = event => {
-      if (event.candidate) sendSignal('candidate', event.candidate.toJSON()).catch(() => {});
+      if (event.candidate) {
+        const candidate = event.candidate;
+        sendSignal('candidate', {
+          candidate: candidate.candidate,
+          sdpMid: candidate.sdpMid,
+          sdpMLineIndex: candidate.sdpMLineIndex,
+          usernameFragment: candidate.usernameFragment,
+        }).catch(() => {});
+      }
     };
     peer.onconnectionstatechange = () => {
       if (peer.connectionState === 'connected') setState('active');
@@ -70,7 +78,7 @@ export function useAudioCall(conversationId, toast) {
       const peer = await createConnection();
       const offer = await peer.createOffer();
       await peer.setLocalDescription(offer);
-      await sendSignal('offer', offer.toJSON());
+      await sendSignal('offer', { type: peer.localDescription.type, sdp: peer.localDescription.sdp });
     } catch (error) {
       close();
       toast(explainCallError(error));
@@ -85,7 +93,7 @@ export function useAudioCall(conversationId, toast) {
       for (const candidate of pendingCandidates.current.splice(0)) await peer.addIceCandidate(candidate).catch(() => {});
       const answer = await peer.createAnswer();
       await peer.setLocalDescription(answer);
-      await sendSignal('answer', answer.toJSON());
+      await sendSignal('answer', { type: peer.localDescription.type, sdp: peer.localDescription.sdp });
       setIncoming(null);
       setState('connecting');
     } catch (error) {
