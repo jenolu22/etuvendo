@@ -278,6 +278,37 @@ label { font-weight: 800; font-size: 13px; }
 .voice-recording button { margin-left: auto; padding: 6px 11px; border: 0; border-radius: 999px; color: #fff; background: #e64d5a; font-weight: 700; }
 .recording-dot { width: 9px; height: 9px; border-radius: 50%; background: #e64d5a; animation: voice-pulse .7s infinite alternate; }
 .voice-player { width: min(260px, 65vw); height: 42px; }
+.chat-voice-card { display:grid; grid-template-columns:34px 1fr; align-items:center; gap:4px 9px; min-width:min(310px,74vw); padding:11px 13px; border:1px solid #dfe6f5; border-radius:17px; background:#fff; }
+.chat-message.mine .chat-voice-card { border-color:#d6e0ff; background:#f3f6ff; }
+.chat-voice-icon { display:grid; grid-row:span 2; place-items:center; width:34px; height:34px; border-radius:50%; color:#2446b8; background:#e8edff; }
+.chat-voice-label { color:#39435a; font-size:12px; font-weight:750; }
+.chat-voice-card audio { width:100%; height:34px; }
+.attachment-preview { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 4px 11px; }
+.attachment-preview > div { display:flex; align-items:center; gap:7px; max-width:100%; padding:7px 9px; border:1px solid #e2e7f1; border-radius:12px; color:#49536a; background:#f8f9fd; font-size:12px; }
+.attachment-preview > div span { overflow:hidden; max-width:190px; text-overflow:ellipsis; white-space:nowrap; }
+.attachment-preview > div button,.voice-preview button { border:0; border-radius:9px; padding:6px 9px; color:#2446b8; background:#edf1ff; font:inherit; font-weight:700; }
+.attachment-preview > button { border:0; border-radius:10px; padding:8px 12px; color:white; background:#2446b8; font-weight:750; }
+.voice-preview { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px; padding:8px 4px 11px; }
+.voice-preview strong { grid-column:1/-1; font-size:12px; }
+.voice-preview audio { width:min(330px,58vw); height:38px; }
+.voice-recording { flex-wrap:wrap; }
+.sticker-picker.sticker-categories { left:8px; right:8px; bottom:78px; display:grid; grid-template-columns:1fr; max-height:min(55vh,380px); overflow:auto; padding:14px; }
+.sticker-categories section { display:grid; gap:7px; }
+.sticker-categories section > strong { color:#5b6680; font-size:11px; text-transform:uppercase; letter-spacing:.07em; }
+.sticker-categories section > div { display:grid; grid-template-columns:repeat(8,minmax(34px,1fr)); gap:3px; }
+.chat-load-older { align-self:center; border:0; border-radius:999px; padding:8px 13px; color:#2446b8; background:#eaf0ff; font-size:12px; font-weight:750; }
+.chat-history-loading { align-self:center; padding:8px; color:#69748c; font-size:12px; }
+.chat-call-panel { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 15px; color:#172449; background:#eef3ff; border-bottom:1px solid #dce5ff; font-size:13px; font-weight:750; }
+.chat-call-panel span { flex:1; min-width:140px; }
+.chat-call-panel button { border:0; border-radius:10px; padding:8px 12px; color:#fff; background:#2446b8; font:inherit; }
+.chat-call-panel button.end-call { background:#d43e4b; }
+.chat-call-panel audio { display:none; }
+.chat-attachment-image img { display:block; max-width:min(300px,68vw); max-height:360px; border-radius:14px; object-fit:cover; }
+.chat-attachment-file { display:flex; align-items:center; gap:10px; max-width:min(320px,72vw); padding:12px; border:1px solid #e1e6f0; border-radius:14px; color:#2446b8; background:#fff; text-decoration:none; }
+.chat-attachment-file > span { display:grid; gap:3px; min-width:0; }
+.chat-attachment-file strong,.chat-attachment-file small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-attachment-file small { color:#768097; }
+@media (max-width:600px) { .sticker-categories section > div { grid-template-columns:repeat(6,minmax(32px,1fr)); } .voice-preview { grid-template-columns:1fr auto; } .voice-preview audio { grid-column:1/-1; width:100%; } }
 @keyframes voice-pulse { to { opacity: .48; transform: scale(.94); } }
 
 /* Le clavier mobile réduit le viewport visible : garder le fil et la saisie dedans. */
@@ -1027,6 +1058,7 @@ button:disabled, input:disabled, textarea:disabled, select:disabled { cursor: no
 @media (max-width: 420px) { .otp-boxes { gap: 7px; } .otp-box { width: 41px; height: 50px; } }
 .admin-sidebar { box-shadow: 8px 0 28px rgba(16,27,61,.12); }
 .admin-brand { letter-spacing: -.02em; }
+.admin-brand-logo { width: 42px; height: 42px; flex: 0 0 42px; object-fit: contain; border-radius: 12px; background: white; }
 .admin-menu-toggle, .admin-close-menu { border: 0; cursor: pointer; }
 .admin-menu-toggle { display: none; align-items: center; gap: 9px; margin-bottom: 18px; padding: 11px 14px; border-radius: 12px; background: #101b3d; color: white; font-weight: 800; box-shadow: 0 8px 18px rgba(16,27,61,.15); }
 .admin-close-menu { display: none; margin-left: auto; padding: 4px; background: transparent; color: rgba(255,255,255,.7); }

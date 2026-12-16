@@ -54,12 +54,17 @@ export async function api(path, options = {}) {
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
   const token = getToken(); if (token) headers.Authorization = 'Bearer ' + token;
   const method = (options.method || 'GET').toUpperCase();
-  const conversationCache = method === 'GET' && path.startsWith('/conversations/');
+  // Les fils peuvent être brièvement mis en cache, mais jamais les nouveaux messages :
+  // le cache de 2 s rendait les échanges visiblement retardés.
+  const conversationCache = method === 'GET' && /^\/conversations\/\d+$/.test(path);
   const cacheable = method === 'GET' && (path === '/institutions' || path === '/annonces' || path.startsWith('/annonces?') || conversationCache);
   const cacheKey = 'etuvendo_cache:' + path;
   const cacheTtl = conversationCache ? 2000 : 30000;
   if (method !== 'GET' && path.startsWith('/conversations/')) {
     try { Object.keys(sessionStorage).filter(key => key.startsWith('etuvendo_cache:/conversations/')).forEach(key => sessionStorage.removeItem(key)); } catch {}
+  }
+  if (method !== 'GET' && path.startsWith('/annonces')) {
+    try { Object.keys(sessionStorage).filter(key => key.startsWith('etuvendo_cache:/annonces')).forEach(key => sessionStorage.removeItem(key)); } catch {}
   }
   if (cacheable) {
     try {
