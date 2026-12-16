@@ -1,4 +1,4 @@
-const CACHE_NAME = 'etuvendo-shell-v2';
+const CACHE_NAME = 'etuvendo-shell-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -17,6 +17,33 @@ self.addEventListener('activate', event => {
       .then(keys => Promise.all(keys.filter(key => key.startsWith('etuvendo-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data?.json() || {}; } catch { data = { body: event.data?.text() || '' }; }
+  const title = data.title || 'EtuVendo';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'Tu as une nouvelle notification.',
+    icon: '/assets/logo-etuvendo.svg',
+    badge: '/assets/logo-etuvendo.svg',
+    tag: data.tag || 'etuvendo-notification',
+    data: { url: data.url || '/#notifications' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const destination = new URL(event.notification.data?.url || '/#notifications', self.location.origin);
+  if (destination.origin !== self.location.origin) return;
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async windows => {
+    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    if (existing) {
+      await existing.navigate(destination.href);
+      return existing.focus();
+    }
+    return clients.openWindow(destination.href);
+  }));
 });
 
 self.addEventListener('fetch', event => {

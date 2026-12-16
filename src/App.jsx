@@ -331,11 +331,54 @@ function Detail({ item, go, toast, categories = [] }) {
 }
 function Notifications({ go, toast }) {
   const [rows, setRows] = useState([]);
+  const [pushState, setPushState] = useState({ supported: 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window, permission: 'Notification' in window ? Notification.permission : 'unsupported', subscribed: false, publicKey: '', configured: false, busy: false });
   useEffect(() => { api('/notifications').then(setRows).catch(e => toast(e.message)); }, []);
+  useEffect(() => {
+    if (!pushState.supported) return;
+    let active = true;
+    Promise.all([api('/push/vapid-key'), navigator.serviceWorker.ready]).then(async ([result, registration]) => {
+      const subscription = await registration.pushManager.getSubscription();
+      if (active) setPushState(current => ({ ...current, publicKey: result.public_key || '', configured: Boolean(result.configured && result.public_key), subscribed: Boolean(subscription), permission: Notification.permission }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [pushState.supported]);
+  const enablePush = async () => {
+    if (pushState.busy) return;
+    setPushState(value => ({ ...value, busy: true }));
+    try {
+      if (Notification.permission === 'denied') throw new Error('Les notifications sont bloquées dans les réglages de ton navigateur. Autorise-les pour EtuVendo, puis réessaie.');
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Autorise les notifications pour recevoir les messages quand EtuVendo est fermé.');
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(pushState.publicKey) });
+      await api('/push/subscriptions', { method: 'POST', body: subscription.toJSON() });
+      setPushState(value => ({ ...value, subscribed: true, permission }));
+      toast('Notifications push activées sur cet appareil.');
+    } catch (error) { toast(error.message || 'Impossible d’activer les notifications push.'); }
+    finally { setPushState(value => ({ ...value, busy: false })); }
+  };
+  const disablePush = async () => {
+    if (pushState.busy) return;
+    setPushState(value => ({ ...value, busy: true }));
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await api('/push/subscriptions', { method: 'DELETE', body: { endpoint: subscription.endpoint } });
+        await subscription.unsubscribe();
+      }
+      setPushState(value => ({ ...value, subscribed: false }));
+      toast('Notifications push désactivées sur cet appareil.');
+    } catch (error) { toast(error.message || 'Impossible de désactiver les notifications push.'); }
+    finally { setPushState(value => ({ ...value, busy: false })); }
+  };
+  const iosNeedsInstall = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches;
   const open = async () => { try { await api('/notifications/lire', { method: 'POST', body: {} }); go('messages'); } catch (e) { toast(e.message); } };
-  const groups = Object.values(rows.reduce((acc, row) => { const raw = row.contenu || 'Nouveau message'; const sender = raw.replace(/[ ]?t[’']a envoyé un message[.]?$/i, '').trim() || 'un étudiant'; const key = sender.toLowerCase(); if (!acc[key]) acc[key] = { sender, count: 0, latest: row }; acc[key].count += 1; if (new Date(row.created_at || 0) > new Date(acc[key].latest.created_at || 0)) acc[key].latest = row; return acc; }, {}));
-  return <><div className="section-title"><h2>Notifications</h2><p>{groups.length ? 'Tes nouveaux messages regroupés par correspondant.' : 'Tu es à jour.'}</p></div><div className="stack">{groups.length ? groups.map(group => <button className="notification-row clickable" key={group.sender} onClick={open}><span className="status-dot" /><div><strong>{group.count > 1 ? `Vous avez ${group.count} messages de ${group.sender}` : `Nouveau message de ${group.sender}`}</strong><div className="meta">{group.latest.contenu}</div></div><Icon type="chat" /></button>) : <div className="empty panel">Aucune notification.</div>}</div></>;
+  const groups = Object.values(rows.reduce((acc, row) => { const raw = row.contenu || 'Nouveau message'; const sender = raw.replace(/[ ]?t[â€™']a envoyÃ© un message[.]?$/i, '').trim() || 'un Ã©tudiant'; const key = sender.toLowerCase(); if (!acc[key]) acc[key] = { sender, count: 0, latest: row }; acc[key].count += 1; if (new Date(row.created_at || 0) > new Date(acc[key].latest.created_at || 0)) acc[key].latest = row; return acc; }, {}));
+  return <><div className="section-title"><h2>Notifications</h2><p>{groups.length ? 'Tes nouveaux messages regroupés par correspondant.' : 'Tu es à jour.'}</p></div><section className="panel push-notifications"><div><strong>Recevoir les messages même quand l’application est fermée</strong><p>{iosNeedsInstall ? 'Sur iPhone ou iPad : ouvre le menu Partager de Safari, choisis « Sur l’écran d’accueil », puis ouvre EtuVendo depuis son icône pour activer les notifications.' : !pushState.supported ? 'Les notifications push ne sont pas disponibles dans ce navigateur.' : pushState.subscribed ? 'Les notifications sont activées sur cet appareil.' : !pushState.configured ? 'Les notifications push seront disponibles après la configuration des clés sur le serveur.' : 'Autorise les notifications pour être prévenu des nouveaux messages.'}</p></div>{pushState.supported && !iosNeedsInstall && <button className={pushState.subscribed ? 'btn btn-ghost' : 'btn btn-primary'} disabled={pushState.busy || !pushState.configured} onClick={pushState.subscribed ? disablePush : enablePush}>{pushState.busy ? 'Veuillez patienter…' : pushState.subscribed ? 'Désactiver sur cet appareil' : 'Activer les notifications'}</button>}</section><div className="stack">{groups.length ? groups.map(group => <button className="notification-row clickable" key={group.sender} onClick={open}><span className="status-dot" /><div><strong>{group.count > 1 ? `Vous avez ${group.count} messages de ${group.sender}` : `Nouveau message de ${group.sender}`}</strong><div className="meta">{group.latest.contenu}</div></div><Icon type="chat" /></button>) : <div className="empty panel">Aucune notification.</div>}</div></>;
 }
+
+function decodeVapidKey(value) { const normalized = value.replace(/-/g, '+').replace(/_/g, '/'); const decoded = atob(normalized + '='.repeat((4 - normalized.length % 4) % 4)); return Uint8Array.from(decoded, char => char.charCodeAt(0)); }
 function Landing({ go }) {
   const slides = [
     { image: '/assets/onboarding-products/product-1.jpg', title: 'Trouve ce qu’il te faut.', text: 'Manuels, ordinateurs, accessoires et objets utiles : découvre les offres de ton campus.', action: 'Continuer' },
