@@ -18,6 +18,14 @@ export function useAudioCall(conversationId, toast) {
 
   const sendSignal = useCallback((type, payload = {}) => api(`/conversations/${conversationId}/call-signals`, { method: 'POST', body: { type, payload } }), [conversationId]);
 
+  const explainCallError = error => {
+    if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') return 'Autorise l’accès au micro dans les réglages du navigateur, puis réessaie.';
+    if (error?.name === 'NotFoundError') return 'Aucun micro n’a été détecté sur cet appareil.';
+    if (error?.name === 'NotReadableError') return 'Le micro est déjà utilisé par une autre application. Ferme-la puis réessaie.';
+    if (error?.message && error.message !== 'Failed to fetch') return error.message;
+    return 'Le service d’appel EtuVendo ne répond pas. Vérifie Internet et réessaie.';
+  };
+
   const close = useCallback((notifyPeer = false) => {
     if (notifyPeer) sendSignal('hangup').catch(() => {});
     connection.current?.close();
@@ -47,8 +55,9 @@ export function useAudioCall(conversationId, toast) {
     };
     peer.onconnectionstatechange = () => {
       if (peer.connectionState === 'connected') setState('active');
-      if (['failed', 'disconnected'].includes(peer.connectionState)) {
+      if (peer.connectionState === 'failed') {
         setState(current => current === 'idle' ? current : 'failed');
+        toastRef.current('La connexion audio est bloquée par ce réseau. Un relais TURN est nécessaire pour certains réseaux.');
       }
     };
     return peer;
@@ -64,7 +73,7 @@ export function useAudioCall(conversationId, toast) {
       await sendSignal('offer', offer.toJSON());
     } catch (error) {
       close();
-      toast(error.name === 'NotAllowedError' ? 'Autorise le micro pour démarrer l’appel.' : 'L’appel n’a pas pu démarrer. Vérifie ta connexion puis réessaie.');
+      toast(explainCallError(error));
     }
   }, [close, createConnection, sendSignal, toast]);
 
@@ -81,7 +90,7 @@ export function useAudioCall(conversationId, toast) {
       setState('connecting');
     } catch (error) {
       close();
-      toast(error.name === 'NotAllowedError' ? 'Autorise le micro pour répondre à l’appel.' : 'Impossible de rejoindre cet appel. Réessaie.');
+      toast(explainCallError(error));
     }
   }, [close, createConnection, incoming, sendSignal, toast]);
 
