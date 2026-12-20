@@ -325,11 +325,16 @@ export default function Chat({ initial, toast, go }) {
     {callActive && <div className="call-screen-scrim"><section className={'call-screen-card state-' + call.state} role="dialog" aria-modal="true" aria-label={callTitle}>
       <audio ref={call.remoteAudio} autoPlay playsInline />
       <button className="call-close" type="button" aria-label="Fermer l’écran d’appel" onClick={call.hangUp}><X size={19} /></button>
-      <div className="call-avatar-wrap"><Avatar user={peer} /><span className="call-pulse" /></div>
-      <h2>{nameOf(peer)}</h2><p>{callTitle}</p>
-      <span className="call-elapsed">{call.state === 'active' ? formatDuration(callSeconds) : call.state === 'failed' ? 'Vérifie ta connexion puis réessaie.' : call.state === 'incoming' ? 'Appel vocal entrant' : 'Audio · EtuVendo'}</span>
+      <span className="call-brand"><Phone size={15} /> Appel vocal EtuVendo</span>
+      <div className="call-avatar-wrap"><Avatar user={peer} /><span className="call-pulse" /><span className="call-pulse call-pulse-inner" /></div>
+      <h2>{nameOf(peer)}</h2>
+      <p className="call-role">{peer?.institution?.nom || 'Étudiant EtuVendo'}</p>
+      <p>{call.state === 'incoming' ? 'Vous appelle…' : call.state === 'calling' ? 'Appel sortant…' : call.state === 'connecting' ? 'Connexion audio…' : callTitle}</p>
+      {conversation?.annonce?.titre && <div className="call-listing"><span>À propos de l’annonce</span><strong>{conversation.annonce.titre}</strong></div>}
+      <span className="call-elapsed">{call.state === 'active' ? formatDuration(callSeconds) : call.state === 'failed' ? 'Vérifie Internet et réessaie.' : call.state === 'incoming' ? 'Appel vocal entrant' : 'Audio · EtuVendo'}</span>
       <div className="call-actions">
         {call.state === 'incoming' ? <><button type="button" className="call-answer" onClick={call.acceptCall}><Phone size={22} /><span>Répondre</span></button><button type="button" className="call-decline" onClick={() => { call.declineCall(); setCallNotice('Appel refusé'); }}><Phone size={22} /><span>Refuser</span></button></>
+          : call.state === 'failed' ? <><button type="button" className="call-answer" onClick={() => { call.hangUp(); window.setTimeout(call.startCall, 120); }}><Phone size={22} /><span>Rappeler</span></button><button type="button" className="call-decline" onClick={call.hangUp}><X size={22} /><span>Fermer</span></button></>
           : <button type="button" className="call-end" onClick={() => { call.hangUp(); setCallNotice('Appel terminé'); }}><Phone size={23} /><span>{call.state === 'calling' ? 'Annuler l’appel' : 'Raccrocher'}</span></button>}
       </div>
     </section></div>}
