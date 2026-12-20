@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Paperclip, Phone, Send, Smile } from 'lucide-react';
+import { Check, CheckCheck, Mic, Paperclip, Phone, Play, Send, Smile, Square, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
 
@@ -9,23 +9,329 @@ const stickers = {
   Campus: ['📚','📖','📝','🎓','💻','🖥️','📱','🧮','🖊️','📐','🔬','🎒','🏫','☕','✅','💬'],
   Marché: ['🛍️','📦','💰','💸','🤝','🚲','🎧','⌚','📷','👟','👕','🪑','🍔','🚀','👍','🎉'],
 };
-function Avatar({ user, mini }) { return user?.avatar_url ? <img className={'avatar-img ' + (mini ? 'mini' : '')} src={user.avatar_url} alt={nameOf(user)} /> : <span className={'avatar ' + (mini ? 'mini' : '')}>{nameOf(user).split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase()}</span>; }
+
+function Avatar({ user, mini }) {
+  return user?.avatar_url
+    ? <img className={'avatar-img ' + (mini ? 'mini' : '')} src={user.avatar_url} alt={nameOf(user)} />
+    : <span className={'avatar ' + (mini ? 'mini' : '')}>{nameOf(user).split(' ').slice(0, 2).map(x => x[0]).join('').toUpperCase()}</span>;
+}
+
+function formatDuration(value = 0) {
+  const seconds = Number.isFinite(value) ? Math.floor(value) : 0;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function Waveform({ values, active = false }) {
+  const bars = values?.length ? values : [0.22,0.38,0.28,0.56,0.34,0.72,0.42,0.3,0.62,0.4,0.24,0.54,0.36,0.68,0.3,0.48,0.26,0.58,0.35,0.7,0.4,0.28,0.52,0.34];
+  return <span className={'voice-wave ' + (active ? 'is-live' : '')} aria-hidden="true">{bars.map((height, index) => <i key={index} style={{ height: `${5 + Math.round(Math.max(.12, height) * 22)}px` }} />)}</span>;
+}
+
+function VoicePlayer({ src, label = 'Note vocale' }) {
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  function toggle() {
+    if (!audio.current) return;
+    if (playing) audio.current.pause();
+    else audio.current.play().catch(() => {});
+  }
+  function cycleSpeed() {
+    const next = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 2 : 1;
+    setSpeed(next);
+    if (audio.current) audio.current.playbackRate = next;
+  }
+  return <div className="chat-voice-card">
+    <audio ref={audio} src={src} preload="metadata" onLoadedMetadata={event => setDuration(event.currentTarget.duration || 0)} onTimeUpdate={event => setCurrent(event.currentTarget.currentTime)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setCurrent(0); }} />
+    <button className="voice-play" type="button" onClick={toggle} aria-label={playing ? 'Mettre la note vocale en pause' : 'Écouter la note vocale'}>{playing ? <Square size={17} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</button>
+    <div className="voice-player-main"><div className="voice-player-title"><strong>{label}</strong><span>{formatDuration(current || duration)}</span></div><Waveform active={playing} /></div>
+    <button className="voice-speed" type="button" onClick={cycleSpeed} aria-label={`Vitesse de lecture ${speed}, changer la vitesse`}>{speed}×</button>
+  </div>;
+}
 
 export default function Chat({ initial, toast, go }) {
-  const [conversation,setConversation]=useState(initial); const [text,setText]=useState(''); const [sending,setSending]=useState(false); const [recording,setRecording]=useState(false); const [voiceBusy,setVoiceBusy]=useState(false); const [voiceDraft,setVoiceDraft]=useState(null); const [files,setFiles]=useState([]); const [stickersOpen,setStickersOpen]=useState(false); const [loadingOlder,setLoadingOlder]=useState(false); const [hasOlder,setHasOlder]=useState((initial?.messages?.length||0)>=50);
-  const thread=useRef(null); const recorder=useRef(null); const chunks=useRef([]); const typingTimer=useRef(null); const newestId=useRef(Math.max(0,...(initial?.messages||[]).map(m=>Number(m.id)||0))); const preserveScroll=useRef(false); const me=getUser();
-  const peer=conversation?.vendeur?.id===me?.id?conversation?.acheteur:conversation?.vendeur;
+  const [conversation, setConversation] = useState(initial);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [wave, setWave] = useState([]);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceDraft, setVoiceDraft] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [stickersOpen, setStickersOpen] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasOlder, setHasOlder] = useState((initial?.messages?.length || 0) >= 50);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const [callNotice, setCallNotice] = useState('');
+  const thread = useRef(null);
+  const recorder = useRef(null);
+  const chunks = useRef([]);
+  const typingTimer = useRef(null);
+  const recordTimer = useRef(null);
+  const analyserFrame = useRef(null);
+  const audioContext = useRef(null);
+  const startedAt = useRef(0);
+  const pointerStart = useRef(null);
+  const cancelRecord = useRef(false);
+  const newestId = useRef(Math.max(0, ...(initial?.messages || []).map(message => Number(message.id) || 0)));
+  const preserveScroll = useRef(false);
+  const me = getUser();
+  const peer = conversation?.vendeur?.id === me?.id ? conversation?.acheteur : conversation?.vendeur;
   const call = useAudioCall(initial.id, toast);
-  useEffect(()=>{let active=true;api(`/conversations/${initial.id}`).then(data=>{if(!active)return;const messages=data.messages||[];newestId.current=Math.max(newestId.current,...messages.map(m=>Number(m.id)||0));setHasOlder(messages.length>=50);setConversation(current=>({...data,messages}));}).catch(()=>{});return()=>{active=false;};},[initial.id]);
-  useEffect(()=>{const refresh=async()=>{try{const result=await api(`/conversations/${initial.id}/messages?after_id=${newestId.current}`);if(result.messages?.length){newestId.current=Math.max(newestId.current,...result.messages.map(m=>Number(m.id)||0));setConversation(current=>({...current,correspondant_en_ligne:result.correspondant_en_ligne,correspondant_ecrit:result.correspondant_ecrit,messages:[...(current?.messages||[]),...result.messages]}));}else setConversation(current=>({...current,correspondant_en_ligne:result.correspondant_en_ligne,correspondant_ecrit:result.correspondant_ecrit}));}catch{}};const timer=setInterval(refresh,2000);return()=>{clearInterval(timer);recorder.current?.stream?.getTracks().forEach(track=>track.stop());};},[initial.id]);
-  useEffect(()=>()=>{if(voiceDraft?.preview)URL.revokeObjectURL(voiceDraft.preview);},[voiceDraft?.preview]);
-  useEffect(()=>{if(!thread.current)return;if(preserveScroll.current){preserveScroll.current=false;return;}thread.current.scrollTop=thread.current.scrollHeight;},[conversation?.messages?.length]);
-  async function older(){if(loadingOlder||!hasOlder)return;const first=conversation?.messages?.find(m=>Number.isFinite(Number(m.id)))?.id;if(!first)return;setLoadingOlder(true);const height=thread.current?.scrollHeight||0;const top=thread.current?.scrollTop||0;try{const data=await api(`/conversations/${initial.id}/messages?before_id=${first}`);preserveScroll.current=true;setConversation(current=>({...current,messages:[...data.messages,...(current?.messages||[])]}));setHasOlder(data.has_more);requestAnimationFrame(()=>{if(thread.current)thread.current.scrollTop=top+(thread.current.scrollHeight-height);});}catch(e){toast(e.message);}finally{setLoadingOlder(false);}}
-  const typing=value=>{clearTimeout(typingTimer.current);api(`/conversations/${initial.id}/typing`,{method:'POST',body:{ecrit:Boolean(value)}}).catch(()=>{});if(value)typingTimer.current=setTimeout(()=>api(`/conversations/${initial.id}/typing`,{method:'POST',body:{ecrit:false}}).catch(()=>{}),1800);};
-  async function sendText(value=text){if(!value.trim()||sending)return;setSending(true);setText('');typing(false);const optimistic={id:`local-${Date.now()}`,auteur_id:me?.id,auteur:me,contenu:value,horodatage:new Date().toISOString()};setConversation(current=>({...current,messages:[...(current?.messages||[]),optimistic]}));try{const saved=await api(`/conversations/${initial.id}/messages`,{method:'POST',body:{contenu:value}});newestId.current=Math.max(newestId.current,Number(saved.id)||0);setConversation(current=>({...current,messages:(current?.messages||[]).map(m=>m.id===optimistic.id?saved:m)}));}catch(e){setConversation(current=>({...current,messages:(current?.messages||[]).filter(m=>m.id!==optimistic.id)}));setText(value);toast(e.message);}finally{setSending(false);}}
-  async function record(){if(recording){recorder.current?.stop();return;}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Ton navigateur ne permet pas l’enregistrement vocal.');try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));const media=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream);recorder.current=media;chunks.current=[];media.ondataavailable=e=>e.data.size&&chunks.current.push(e.data);media.onstop=()=>{stream.getTracks().forEach(t=>t.stop());setRecording(false);const blob=new Blob(chunks.current,{type:media.mimeType||'audio/webm'});if(!blob.size)return toast('Aucun son enregistré. Réessaie.');if(blob.size>8*1024*1024)return toast('La note dépasse 8 Mo. Enregistre un message plus court.');setVoiceDraft({blob,preview:URL.createObjectURL(blob),name:`note-${Date.now()}.${blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm'}`});};media.start();setRecording(true);}catch{toast('Autorise le micro dans ton navigateur pour enregistrer une note vocale.');}}
-  async function sendVoice(){if(!voiceDraft||voiceBusy)return;setVoiceBusy(true);try{const form=new FormData();form.append('audio',voiceDraft.blob,voiceDraft.name);const result=await api(`/conversations/${initial.id}/voice`,{method:'POST',body:form});const saved=await api(`/conversations/${initial.id}/messages`,{method:'POST',body:{contenu:'[[audio]]'+result.url}});newestId.current=Math.max(newestId.current,Number(saved.id)||0);setConversation(current=>({...current,messages:[...(current?.messages||[]),saved]}));URL.revokeObjectURL(voiceDraft.preview);setVoiceDraft(null);}catch(e){toast(e.message);}finally{setVoiceBusy(false);}}
-  async function sendFiles(){if(!files.length||sending)return;setSending(true);try{for(const file of files){const form=new FormData();form.append('file',file);const uploaded=await api(`/conversations/${initial.id}/attachments`,{method:'POST',body:form});const kind=uploaded.mime.startsWith('image/')?'image':'file';const saved=await api(`/conversations/${initial.id}/messages`,{method:'POST',body:{contenu:`[[${kind}]]${JSON.stringify(uploaded)}`}});newestId.current=Math.max(newestId.current,Number(saved.id)||0);setConversation(current=>({...current,messages:[...(current?.messages||[]),saved]}));}setFiles([]);}catch(e){toast(e.message);}finally{setSending(false);}}
-  function renderMessage(message){const mine=message.auteur_id===me?.id;const content=message.contenu||'';const audio=content.startsWith('[[audio]]');const image=content.startsWith('[[image]]');const file=content.startsWith('[[file]]');let attachment=null;if(image||file){try{attachment=JSON.parse(content.slice(image?9:8));}catch{}}return <article className={'chat-message '+(mine?'mine':'')} key={message.id}>{!mine&&<Avatar user={message.auteur} mini/>}<div className="chat-message-content"><small>{mine?'Toi':nameOf(message.auteur)}</small>{audio?<div className="chat-voice-card"><span className="chat-voice-icon"><Mic size={18}/></span><span className="chat-voice-label">Note vocale</span><audio controls preload="none" src={content.slice(9)}/></div>:image&&attachment?<a className="chat-attachment-image" href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name}/></a>:file&&attachment?<a className="chat-attachment-file" href={attachment.url} target="_blank" rel="noreferrer"><Paperclip size={18}/><span><strong>{attachment.name}</strong><small>{attachment.mime}</small></span></a>:<div className={'chat-bubble '+(mine?'mine':'')}>{content}</div>}<time>{message.horodatage?new Date(message.horodatage).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}</time></div></article>;}
-  return <main className="chat-screen"><header className="chat-topbar"><button className="chat-back" onClick={()=>go('messages')} aria-label="Retour aux conversations">‹</button><Avatar user={peer}/><div className="chat-top-person"><strong>{nameOf(peer)}</strong><small><i className={conversation?.correspondant_en_ligne?'online':''}/>{conversation?.correspondant_ecrit?'Écrit un message…':conversation?.correspondant_en_ligne?'En ligne':peer?.institution?.nom||'Étudiant EtuVendo'}</small></div><button className="chat-call" title={call.state==='idle'?'Démarrer un appel vocal':'Commandes de l’appel'} onClick={call.state==='incoming'?call.acceptCall:call.startCall} disabled={['calling','connecting','active'].includes(call.state)}><Phone size={19}/></button></header>{call.state!=='idle'&&<div className="chat-call-panel"><audio ref={call.remoteAudio} autoPlay playsInline/><span>{call.state==='incoming'?`${nameOf(peer)} t’appelle…`:call.state==='calling'?'Appel en cours…':call.state==='connecting'?'Connexion audio…':call.state==='failed'?'Connexion interrompue':'Appel audio en cours'}</span>{call.state==='incoming'&&<><button type="button" onClick={call.acceptCall}>Répondre</button><button type="button" onClick={call.declineCall}>Refuser</button></>}<button type="button" className="end-call" onClick={call.hangUp}>Raccrocher</button></div>}<section className="chat-thread" ref={thread} aria-label="Messages de la conversation" onScroll={e=>e.currentTarget.scrollTop<40&&older()}>{loadingOlder&&<div className="chat-history-loading">Chargement des anciens messages…</div>}{hasOlder&&!loadingOlder&&<button className="chat-load-older" onClick={older}>Voir les messages précédents</button>}{conversation?.messages?.map(renderMessage)}{conversation?.correspondant_ecrit&&<div className="chat-typing">{nameOf(peer)} écrit…</div>}</section><footer className="chat-compose-area">{stickersOpen&&<div className="sticker-picker sticker-categories" role="dialog" aria-label="Stickers">{Object.entries(stickers).map(([category,items])=><section key={category}><strong>{category}</strong><div>{items.map(sticker=><button type="button" key={sticker} onClick={()=>setText(value=>value+sticker)}>{sticker}</button>)}</div></section>)}</div>}{recording&&<div className="voice-recording"><i className="recording-dot"/> Enregistrement en cours… <button type="button" onClick={record}>Arrêter</button><button type="button" onClick={()=>{recorder.current?.stream?.getTracks().forEach(t=>t.stop());recorder.current?.stop();chunks.current=[];setRecording(false);}}>Annuler</button></div>}{voiceDraft&&<div className="voice-preview"><strong>Écoute avant l’envoi</strong><audio controls src={voiceDraft.preview}/><button type="button" onClick={()=>{URL.revokeObjectURL(voiceDraft.preview);setVoiceDraft(null);record();}}>Réenregistrer</button><button type="button" onClick={()=>{URL.revokeObjectURL(voiceDraft.preview);setVoiceDraft(null);}}>Supprimer</button><button type="button" disabled={voiceBusy} onClick={sendVoice}>{voiceBusy?'Envoi…':'Envoyer la note'}</button></div>}{files.length>0&&<div className="attachment-preview">{files.map((file,index)=><div key={file.name+index}><Paperclip size={15}/><span>{file.name}</span><button type="button" onClick={()=>setFiles(items=>items.filter((_,i)=>i!==index))} aria-label="Retirer le fichier">×</button></div>)}<button type="button" disabled={sending} onClick={sendFiles}>{sending?'Envoi…':`Envoyer ${files.length} fichier${files.length>1?'s':''}`}</button></div>}<form className="chat-compose" onSubmit={e=>{e.preventDefault();sendText();}}><button type="button" className="compose-icon" aria-label="Stickers" onClick={()=>setStickersOpen(value=>!value)}><Smile size={21}/></button><label className="compose-icon attach-button" aria-label="Joindre un fichier"><Paperclip size={20}/><input type="file" multiple accept="image/*,video/mp4,video/webm,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={e=>{setFiles(current=>[...current,...Array.from(e.target.files||[])].slice(0,5));e.target.value='';}}/></label><input className="compose-input" value={text} onChange={e=>{setText(e.target.value);typing(Boolean(e.target.value.trim()));}} placeholder="Écris ton message…" aria-label="Ton message"/><button type="button" className={'compose-icon voice-button '+(recording?'recording':'')} onClick={record} disabled={voiceBusy} aria-label={recording?'Arrêter l’enregistrement':'Enregistrer un vocal'}><Mic size={20}/></button><button className="compose-send" disabled={sending||!text.trim()} aria-label="Envoyer"><Send size={19}/></button></form></footer></main>;
+
+  useEffect(() => {
+    let active = true;
+    api(`/conversations/${initial.id}`).then(data => {
+      if (!active) return;
+      const messages = data.messages || [];
+      newestId.current = Math.max(newestId.current, ...messages.map(message => Number(message.id) || 0));
+      setHasOlder(messages.length >= 50);
+      setConversation(current => ({ ...data, messages }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [initial.id]);
+
+  useEffect(() => {
+    const refresh = async () => {
+      try {
+        const result = await api(`/conversations/${initial.id}/messages?after_id=${newestId.current}`);
+        if (result.messages?.length) {
+          newestId.current = Math.max(newestId.current, ...result.messages.map(message => Number(message.id) || 0));
+          setConversation(current => ({ ...current, correspondant_en_ligne: result.correspondant_en_ligne, correspondant_ecrit: result.correspondant_ecrit, messages: [...(current?.messages || []), ...result.messages] }));
+        } else setConversation(current => ({ ...current, correspondant_en_ligne: result.correspondant_en_ligne, correspondant_ecrit: result.correspondant_ecrit }));
+      } catch {}
+    };
+    const timer = setInterval(refresh, 2000);
+    return () => { clearInterval(timer); recorder.current?.stream?.getTracks().forEach(track => track.stop()); cancelAnimationFrame(analyserFrame.current); clearInterval(recordTimer.current); };
+  }, [initial.id]);
+
+  useEffect(() => () => { if (voiceDraft?.preview) URL.revokeObjectURL(voiceDraft.preview); }, [voiceDraft?.preview]);
+  useEffect(() => {
+    if (!thread.current) return;
+    if (preserveScroll.current) { preserveScroll.current = false; return; }
+    thread.current.scrollTop = thread.current.scrollHeight;
+  }, [conversation?.messages?.length, conversation?.correspondant_ecrit]);
+  useEffect(() => {
+    if (call.state === 'active') {
+      const start = Date.now();
+      const timer = setInterval(() => setCallSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+      return () => clearInterval(timer);
+    }
+    setCallSeconds(0);
+  }, [call.state]);
+
+  async function older() {
+    if (loadingOlder || !hasOlder) return;
+    const first = conversation?.messages?.find(message => Number.isFinite(Number(message.id)))?.id;
+    if (!first) return;
+    setLoadingOlder(true);
+    const height = thread.current?.scrollHeight || 0;
+    const top = thread.current?.scrollTop || 0;
+    try {
+      const data = await api(`/conversations/${initial.id}/messages?before_id=${first}`);
+      preserveScroll.current = true;
+      setConversation(current => ({ ...current, messages: [...data.messages, ...(current?.messages || [])] }));
+      setHasOlder(data.has_more);
+      requestAnimationFrame(() => { if (thread.current) thread.current.scrollTop = top + (thread.current.scrollHeight - height); });
+    } catch (error) { toast(error.message); } finally { setLoadingOlder(false); }
+  }
+
+  function typing(value) {
+    clearTimeout(typingTimer.current);
+    api(`/conversations/${initial.id}/typing`, { method: 'POST', body: { ecrit: Boolean(value) } }).catch(() => {});
+    if (value) typingTimer.current = setTimeout(() => api(`/conversations/${initial.id}/typing`, { method: 'POST', body: { ecrit: false } }).catch(() => {}), 1800);
+  }
+
+  async function sendText(value = text) {
+    if (!value.trim() || sending) return;
+    setSending(true); setText(''); typing(false);
+    const optimistic = { id: `local-${Date.now()}`, auteur_id: me?.id, auteur: me, contenu: value, horodatage: new Date().toISOString() };
+    setConversation(current => ({ ...current, messages: [...(current?.messages || []), optimistic] }));
+    try {
+      const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: value } });
+      newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
+      setConversation(current => ({ ...current, messages: (current?.messages || []).map(message => message.id === optimistic.id ? saved : message) }));
+    } catch (error) {
+      setConversation(current => ({ ...current, messages: (current?.messages || []).filter(message => message.id !== optimistic.id) }));
+      setText(value); toast(error.message);
+    } finally { setSending(false); }
+  }
+
+  function stopAnalyser() { cancelAnimationFrame(analyserFrame.current); analyserFrame.current = null; audioContext.current?.close?.().catch(() => {}); audioContext.current = null; }
+  async function startRecording(replaceDraft = false) {
+    if (recording || voiceBusy || (voiceDraft && !replaceDraft)) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Ton navigateur ne permet pas l’enregistrement vocal.'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(item => MediaRecorder.isTypeSupported?.(item));
+      const media = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+      recorder.current = media; chunks.current = []; cancelRecord.current = false; startedAt.current = Date.now();
+      media.ondataavailable = event => event.data.size && chunks.current.push(event.data);
+      media.onstop = () => {
+        stream.getTracks().forEach(track => track.stop()); stopAnalyser(); clearInterval(recordTimer.current); setRecording(false); setLocked(false);
+        if (cancelRecord.current) { chunks.current = []; setWave([]); return; }
+        const blob = new Blob(chunks.current, { type: media.mimeType || 'audio/webm' });
+        if (!blob.size) { toast('Aucun son enregistré. Réessaie.'); return; }
+        if (blob.size > 8 * 1024 * 1024) { toast('La note dépasse 8 Mo. Enregistre un message plus court.'); return; }
+        setVoiceDraft({ blob, preview: URL.createObjectURL(blob), name: `note-${Date.now()}.${blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'}` });
+      };
+      media.start(120);
+      setRecording(true); setRecordSeconds(0);
+      recordTimer.current = setInterval(() => setRecordSeconds(Math.floor((Date.now() - startedAt.current) / 1000)), 250);
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          const context = new AudioContextClass(); audioContext.current = context;
+          const source = context.createMediaStreamSource(stream);
+          const analyser = context.createAnalyser(); analyser.fftSize = 64; source.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const draw = () => {
+            analyser.getByteFrequencyData(data);
+            setWave(Array.from(data).slice(0, 28).map(value => Math.max(.12, value / 255)));
+            analyserFrame.current = requestAnimationFrame(draw);
+          };
+          draw();
+        }
+      } catch {}
+    } catch { toast('Autorise le micro dans ton navigateur pour enregistrer une note vocale.'); }
+  }
+  function finishRecording(cancel = false) {
+    if (!recorder.current || recorder.current.state === 'inactive') return;
+    cancelRecord.current = cancel;
+    if (cancel) chunks.current = [];
+    recorder.current.stop();
+  }
+  function handleMicDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault(); pointerStart.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    startRecording();
+  }
+  function handleMicMove(event) {
+    if (!pointerStart.current || !recording || locked) return;
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = event.clientY - pointerStart.current.y;
+    if (dx < -72) { pointerStart.current = null; finishRecording(true); }
+    else if (dy < -65) { pointerStart.current = null; setLocked(true); }
+  }
+  function handleMicUp() {
+    if (!pointerStart.current) return;
+    pointerStart.current = null;
+    if (!locked) finishRecording(false);
+  }
+  function handleMicKeyClick(event) {
+    if (event.detail !== 0) return;
+    if (recording) { if (locked) finishRecording(false); else setLocked(true); }
+    else startRecording();
+  }
+
+  async function sendVoice() {
+    if (!voiceDraft || voiceBusy) return;
+    setVoiceBusy(true);
+    try {
+      const form = new FormData(); form.append('audio', voiceDraft.blob, voiceDraft.name);
+      const result = await api(`/conversations/${initial.id}/voice`, { method: 'POST', body: form });
+      const optimisticId = `local-${Date.now()}`;
+      const optimistic = { id: optimisticId, auteur_id: me?.id, auteur: me, contenu: '[[audio]]' + result.url, horodatage: new Date().toISOString() };
+      setConversation(current => ({ ...current, messages: [...(current?.messages || []), optimistic] }));
+      const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: '[[audio]]' + result.url } });
+      newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
+      setConversation(current => ({ ...current, messages: (current?.messages || []).map(message => message.id === optimisticId ? saved : message) }));
+      URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); setWave([]);
+    } catch (error) { toast(error.message); } finally { setVoiceBusy(false); }
+  }
+
+  async function sendFiles() {
+    if (!files.length || sending) return;
+    setSending(true);
+    try {
+      for (const file of files) {
+        const form = new FormData(); form.append('file', file);
+        const uploaded = await api(`/conversations/${initial.id}/attachments`, { method: 'POST', body: form });
+        const kind = uploaded.mime.startsWith('image/') ? 'image' : 'file';
+        const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: `[[${kind}]]${JSON.stringify(uploaded)}` } });
+        newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
+        setConversation(current => ({ ...current, messages: [...(current?.messages || []), saved] }));
+      }
+      setFiles([]);
+    } catch (error) { toast(error.message); } finally { setSending(false); }
+  }
+
+  const messages = conversation?.messages || [];
+  const firstUnread = messages.find(message => message.auteur_id !== me?.id && !message.lu_at && !String(message.id).startsWith('local-'))?.id;
+  function renderMessage(message) {
+    const mine = message.auteur_id === me?.id;
+    const content = message.contenu || '';
+    const audio = content.startsWith('[[audio]]');
+    const image = content.startsWith('[[image]]');
+    const file = content.startsWith('[[file]]');
+    let attachment = null;
+    if (image || file) { try { attachment = JSON.parse(content.slice(image ? 9 : 8)); } catch {} }
+    const callMessage = /^(?:Appel|Appel vocal|Appel manqué|Appel refusé)/i.test(content);
+    return <React.Fragment key={message.id}>
+      {message.id === firstUnread && <div className="chat-unread-divider"><span />Nouveaux messages<span /></div>}
+      <article className={'chat-message ' + (mine ? 'mine' : '') + (String(message.id).startsWith('local-') ? ' just-sent' : '')}>
+        {!mine && <Avatar user={message.auteur} mini />}
+        <div className="chat-message-content">
+          <small>{mine ? 'Toi' : nameOf(message.auteur)}</small>
+          {audio ? <VoicePlayer src={content.slice(9)} />
+            : image && attachment ? <a className="chat-attachment-image" href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name} /></a>
+              : file && attachment ? <a className="chat-attachment-file" href={attachment.url} target="_blank" rel="noreferrer"><Paperclip size={18} /><span><strong>{attachment.name}</strong><small>{attachment.mime}</small></span></a>
+                : <div className={'chat-bubble ' + (mine ? 'mine' : '') + (callMessage ? ' chat-call-record' : '')}>{callMessage && <Phone size={16} aria-hidden="true" />}{content}</div>}
+          <div className="chat-message-meta"><time>{message.horodatage ? new Date(message.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</time>{mine && <span className={'chat-message-status ' + (message.lu_at ? 'read' : '')} title={message.lu_at ? 'Lu' : String(message.id).startsWith('local-') ? 'Envoi en cours' : 'Envoyé'} aria-label={message.lu_at ? 'Message lu' : String(message.id).startsWith('local-') ? 'Envoi en cours' : 'Message envoyé'}>{String(message.id).startsWith('local-') ? '…' : message.lu_at ? <CheckCheck size={15} /> : <Check size={15} />}</span>}</div>
+        </div>
+      </article>
+    </React.Fragment>;
+  }
+
+  const callActive = call.state !== 'idle';
+  const callTitle = call.state === 'incoming' ? `${nameOf(peer)} t’appelle` : call.state === 'calling' ? 'Appel sortant' : call.state === 'connecting' ? 'Connexion en cours' : call.state === 'failed' ? 'Appel interrompu' : 'Appel en cours';
+  return <main className="chat-screen">
+    <header className="chat-topbar">
+      <button className="chat-back" onClick={() => go('messages')} aria-label="Retour aux conversations">‹</button>
+      <Avatar user={peer} />
+      <div className="chat-top-person"><strong>{nameOf(peer)}</strong><small><i className={conversation?.correspondant_en_ligne ? 'online' : ''} />{conversation?.correspondant_ecrit ? 'Écrit un message…' : conversation?.correspondant_en_ligne ? 'En ligne' : peer?.institution?.nom || 'Étudiant EtuVendo'}</small></div>
+      <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>
+    </header>
+    {callNotice && <div className="chat-call-notice" role="status">{callNotice}<button type="button" aria-label="Fermer" onClick={() => setCallNotice('')}><X size={17} /></button></div>}
+    <section className="chat-thread" ref={thread} aria-label="Messages de la conversation" onScroll={event => event.currentTarget.scrollTop < 40 && older()}>
+      {loadingOlder && <div className="chat-history-loading">Chargement des anciens messages…</div>}
+      {hasOlder && !loadingOlder && <button className="chat-load-older" onClick={older}>Voir les messages précédents</button>}
+      {messages.map(renderMessage)}
+      {conversation?.correspondant_ecrit && <div className="chat-typing" role="status" aria-label={`${nameOf(peer)} écrit`}><span className="typing-bubble"><i /><i /><i /></span><span>{nameOf(peer)} écrit…</span></div>}
+    </section>
+    <footer className="chat-compose-area">
+      {stickersOpen && <div className="sticker-picker sticker-categories" role="dialog" aria-label="Stickers">{Object.entries(stickers).map(([category, items]) => <section key={category}><strong>{category}</strong><div>{items.map(sticker => <button type="button" key={sticker} onClick={() => setText(value => value + sticker)}>{sticker}</button>)}</div></section>)}</div>}
+      {recording && <div className={'voice-recording-panel ' + (locked ? 'is-locked' : '')} role="status">
+        <span className="recording-dot" /><strong>{locked ? 'Enregistrement verrouillé' : 'Enregistrement'}</strong><time>{formatDuration(recordSeconds)}</time>
+        <Waveform values={wave} active />
+        {!locked && <small>← Annuler · ↑ Verrouiller</small>}
+        {locked && <div className="voice-recording-actions"><button type="button" className="voice-cancel" onClick={() => finishRecording(true)}>Annuler</button><button type="button" className="voice-stop" onClick={() => finishRecording(false)}><Square size={16} /> Terminer</button></div>}
+      </div>}
+      {voiceDraft && <div className="voice-preview" role="group" aria-label="Écouter la note vocale avant envoi"><strong>Écoute avant l’envoi</strong><VoicePlayer src={voiceDraft.preview} label="Aperçu vocal" /><div className="voice-preview-actions"><button type="button" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); startRecording(true); }}>Réenregistrer</button><button type="button" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); }}>Supprimer</button><button type="button" disabled={voiceBusy} onClick={sendVoice}>{voiceBusy ? 'Envoi…' : 'Envoyer la note'}</button></div></div>}
+      {files.length > 0 && <div className="attachment-preview">{files.map((file, index) => <div key={file.name + index}><Paperclip size={15} /><span>{file.name}</span><button type="button" onClick={() => setFiles(items => items.filter((_, itemIndex) => itemIndex !== index))} aria-label="Retirer le fichier">×</button></div>)}<button type="button" disabled={sending} onClick={sendFiles}>{sending ? 'Envoi…' : `Envoyer ${files.length} fichier${files.length > 1 ? 's' : ''}`}</button></div>}
+      <form className="chat-compose" onSubmit={event => { event.preventDefault(); sendText(); }}>
+        <button type="button" className="compose-icon" aria-label="Stickers" aria-expanded={stickersOpen} onClick={() => setStickersOpen(value => !value)}><Smile size={21} /></button>
+        <label className="compose-icon attach-button" aria-label="Joindre un fichier"><Paperclip size={20} /><input type="file" multiple accept="image/*,video/mp4,video/webm,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event => { setFiles(current => [...current, ...Array.from(event.target.files || [])].slice(0, 5)); event.target.value = ''; }} /></label>
+        <input className="compose-input" value={text} onChange={event => { setText(event.target.value); typing(Boolean(event.target.value.trim())); }} placeholder="Écris ton message…" aria-label="Ton message" />
+        <button type="button" className={'compose-icon voice-button ' + (recording ? 'recording' : '')} disabled={voiceBusy || Boolean(voiceDraft)} aria-label="Maintiens pour enregistrer une note vocale" onPointerDown={handleMicDown} onPointerMove={handleMicMove} onPointerUp={handleMicUp} onPointerCancel={() => finishRecording(true)} onClick={handleMicKeyClick}><Mic size={20} /></button>
+        <button className="compose-send" disabled={sending || !text.trim()} aria-label="Envoyer le message"><Send size={19} /></button>
+      </form>
+      <p className="voice-hint">Maintiens le micro pour parler · glisse à gauche pour annuler</p>
+    </footer>
+    {callActive && <div className="call-screen-scrim"><section className={'call-screen-card state-' + call.state} role="dialog" aria-modal="true" aria-label={callTitle}>
+      <audio ref={call.remoteAudio} autoPlay playsInline />
+      <button className="call-close" type="button" aria-label="Fermer l’écran d’appel" onClick={call.hangUp}><X size={19} /></button>
+      <div className="call-avatar-wrap"><Avatar user={peer} /><span className="call-pulse" /></div>
+      <h2>{nameOf(peer)}</h2><p>{callTitle}</p>
+      <span className="call-elapsed">{call.state === 'active' ? formatDuration(callSeconds) : call.state === 'failed' ? 'Vérifie ta connexion puis réessaie.' : call.state === 'incoming' ? 'Appel vocal entrant' : 'Audio · EtuVendo'}</span>
+      <div className="call-actions">
+        {call.state === 'incoming' ? <><button type="button" className="call-answer" onClick={call.acceptCall}><Phone size={22} /><span>Répondre</span></button><button type="button" className="call-decline" onClick={() => { call.declineCall(); setCallNotice('Appel refusé'); }}><Phone size={22} /><span>Refuser</span></button></>
+          : <button type="button" className="call-end" onClick={() => { call.hangUp(); setCallNotice('Appel terminé'); }}><Phone size={23} /><span>{call.state === 'calling' ? 'Annuler l’appel' : 'Raccrocher'}</span></button>}
+      </div>
+    </section></div>}
+  </main>;
 }
