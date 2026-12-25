@@ -257,6 +257,33 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
   .nav-post .nav-icon, .nav-post.active .nav-icon { width: 46px; height: 46px; margin-top: -18px; }
 }
 
+/* A shorter, single-column publishing form with only the required details. */
+.listing-create-simple { width: min(100%, 860px); margin-inline: auto; }
+.listing-create-simple > .page-heading { margin-bottom: 20px; }
+.listing-create-simple > .page-heading h1 { margin-top: 0; }
+.listing-form-simple { display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: clamp(18px, 3vw, 28px); background: #fff; }
+.listing-form-simple .form-field-pair { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.listing-form-simple .form-row { gap: 7px; }
+.listing-form-simple .form-row > label { display: flex; align-items: baseline; gap: 8px; color: #17243c; }
+.listing-form-simple .form-row > label > span { color: #c43d36; }
+.listing-form-simple .form-row > label > small { color: #66748a; font-size: 11px; font-weight: 500; }
+.listing-form-simple .input,
+.listing-form-simple .select,
+.listing-form-simple .textarea { min-height: 50px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; box-shadow: none; }
+.listing-form-simple .textarea { min-height: 100px; padding-top: 13px; }
+.listing-form-simple .input:focus,
+.listing-form-simple .select:focus,
+.listing-form-simple .textarea:focus { border-color: #2448bd; box-shadow: 0 0 0 3px rgba(36,72,189,.13); }
+.listing-form-simple .photo-picker { margin-top: 0; }
+.listing-form-simple .photo-picker > small { font-size: 11px; }
+.listing-simple-submit { justify-self: end; min-width: 210px; min-height: 50px; margin-top: 2px; }
+@media (max-width: 699px) {
+  .listing-create-simple > .page-heading { margin-bottom: 14px; }
+  .listing-form-simple { gap: 15px; padding: 17px 14px; }
+  .listing-form-simple .form-field-pair { grid-template-columns: 1fr; gap: 15px; }
+  .listing-simple-submit { justify-self: stretch; width: 100%; }
+}
+
 @media (prefers-color-scheme: dark) {
   .chat-thread { background: #101827; }
   .chat-message:not(.mine) .chat-bubble { color: #f2f5fb; background: #26354d; border-color: #3d4c65; }
