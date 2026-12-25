@@ -298,22 +298,36 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
 .route-chat .chat-app-layout {
   box-sizing: border-box;
   display: flex;
-  height: 100dvh;
+  height: calc(100dvh - var(--etuvendo-topbar-height, 84px));
   min-height: 0;
-  padding: 72px 0 78px;
+  padding: 0 0 78px;
   overflow: hidden;
 }
 .route-chat .chat-app-layout > .view { display: flex; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; }
 .route-chat .chat-screen { width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 @media (max-width: 759px) {
-  .route-chat .chat-app-layout { padding-top: 62px; padding-bottom: 72px; }
+  .route-chat .chat-app-layout { padding-bottom: 72px; }
   .route-chat .chat-app-layout > .view { min-height: 0; }
   .route-chat .chat-topbar { flex: 0 0 auto; }
   .route-chat .chat-thread { flex: 1 1 auto; min-height: 0; }
   .route-chat .chat-compose-area { flex: 0 0 auto; }
   html.chat-keyboard-open .route-chat .chat-app-layout {
-    height: var(--etuvendo-visual-height, 100dvh);
+    height: calc(var(--etuvendo-visual-height, 100dvh) - var(--etuvendo-topbar-height, 84px));
     padding-bottom: 0;
+  }
+  html.chat-keyboard-open .route-chat .chat-compose-area {
+    position: fixed;
+    z-index: 55;
+    right: 0;
+    bottom: calc(100dvh - var(--etuvendo-visual-height, 100dvh) - var(--etuvendo-visual-offset-top, 0px));
+    left: 0;
+    padding: 8px 10px 6px;
+    border-top: 1px solid var(--outline);
+    background: var(--surface-lowest);
+    box-shadow: 0 -8px 22px rgba(19, 37, 82, .08);
+  }
+  html.chat-keyboard-open .route-chat .chat-thread {
+    padding-bottom: calc(var(--etuvendo-compose-height, 82px) + 12px);
   }
   html.chat-keyboard-open .route-chat .bottom-nav { display: none; }
 }
@@ -390,6 +404,7 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
 .state-incoming .call-actions button { flex-basis: 100px; }
 
 @media (max-width: 699px) {
+  .route-chat .chat-app-layout { --etuvendo-topbar-height: 72px; height: calc(100dvh - 72px); }
   .chat-product-context { width: calc(100% - 20px); min-height: 70px; margin: 6px 10px; padding: 8px 9px; gap: 9px; }
   .chat-product-thumb { flex-basis: 48px; width: 48px; height: 48px; }
   .chat-product-open { font-size: 0; }

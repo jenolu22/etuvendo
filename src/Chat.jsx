@@ -67,6 +67,7 @@ export default function Chat({ initial, toast, go }) {
   const [callSeconds, setCallSeconds] = useState(0);
   const [callNotice, setCallNotice] = useState('');
   const thread = useRef(null);
+  const composeArea = useRef(null);
   const recorder = useRef(null);
   const chunks = useRef([]);
   const typingTimer = useRef(null);
@@ -85,20 +86,44 @@ export default function Chat({ initial, toast, go }) {
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return undefined;
+    let baselineHeight = Math.max(window.innerHeight, viewport.height);
+    let focusSync = 0;
     const syncViewport = () => {
       document.documentElement.style.setProperty('--etuvendo-visual-height', `${Math.round(viewport.height)}px`);
-      document.documentElement.classList.toggle('chat-keyboard-open', viewport.height < window.innerHeight * 0.78);
+      document.documentElement.style.setProperty('--etuvendo-visual-offset-top', `${Math.round(viewport.offsetTop)}px`);
+      const focused = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+      const keyboardOpen = focused && viewport.height < baselineHeight * 0.82;
+      document.documentElement.classList.toggle('chat-keyboard-open', keyboardOpen);
+      if (!focused) baselineHeight = Math.max(window.innerHeight, viewport.height);
     };
+    const syncFocus = () => { window.clearTimeout(focusSync); focusSync = window.setTimeout(syncViewport, 50); };
     viewport.addEventListener('resize', syncViewport);
     viewport.addEventListener('scroll', syncViewport);
     window.addEventListener('resize', syncViewport);
+    document.addEventListener('focusin', syncFocus);
+    document.addEventListener('focusout', syncFocus);
     syncViewport();
     return () => {
+      window.clearTimeout(focusSync);
       viewport.removeEventListener('resize', syncViewport);
       viewport.removeEventListener('scroll', syncViewport);
       window.removeEventListener('resize', syncViewport);
+      document.removeEventListener('focusin', syncFocus);
+      document.removeEventListener('focusout', syncFocus);
       document.documentElement.classList.remove('chat-keyboard-open');
       document.documentElement.style.removeProperty('--etuvendo-visual-height');
+      document.documentElement.style.removeProperty('--etuvendo-visual-offset-top');
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = composeArea.current;
+    if (!element || !window.ResizeObserver) return undefined;
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--etuvendo-compose-height', `${Math.ceil(element.getBoundingClientRect().height)}px`));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--etuvendo-compose-height');
     };
   }, []);
 
@@ -328,7 +353,7 @@ export default function Chat({ initial, toast, go }) {
       {messages.map(renderMessage)}
       {conversation?.correspondant_ecrit && <div className="chat-typing" role="status" aria-label={`${nameOf(peer)} écrit`}><span className="typing-bubble"><i /><i /><i /></span><span>{nameOf(peer)} écrit…</span></div>}
     </section>
-    <footer className="chat-compose-area">
+    <footer className="chat-compose-area" ref={composeArea}>
       {stickersOpen && <div className="sticker-picker sticker-categories" role="dialog" aria-label="Stickers">{Object.entries(stickers).map(([category, items]) => <section key={category}><strong>{category}</strong><div>{items.map(sticker => <button type="button" key={sticker} onClick={() => setText(value => value + sticker)}>{sticker}</button>)}</div></section>)}</div>}
       {recording && <div className={'voice-recording-panel ' + (locked ? 'is-locked' : '')} role="status">
         <span className="recording-dot" /><strong>{locked ? 'Enregistrement verrouillé' : 'Enregistrement'}</strong><time>{formatDuration(recordSeconds)}</time>
