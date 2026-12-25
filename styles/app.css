@@ -2167,3 +2167,9 @@ canvas {
 @media (prefers-reduced-motion:reduce) {
   .chat-message.just-sent,.chat-typing,.typing-bubble i,.voice-wave.is-live i,.call-pulse,.call-screen-scrim,.voice-recording-panel,.inbox-row,.chat-back,.chat-call { animation:none!important; transition:none!important; transform:none!important; }
 }
+
+.migration-status { position: relative; z-index: 30; padding: 10px 20px; background: var(--primary-soft); color: var(--primary-soft-text); font-size: 13px; text-align: center; }
+.toast button { margin-left: 14px; background: transparent; border: 0; color: inherit; }
+
+.onboarding { min-height: calc(100svh - 64px); height: auto; }
+.onboarding-content .onboarding-login { width: auto; padding: 8px 12px; border-radius: 8px; }

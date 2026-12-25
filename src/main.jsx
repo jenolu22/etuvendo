@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/theme.css';
 import '../styles/app.css';
+import '../styles/adaptive.css';
 import App from './App.jsx';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

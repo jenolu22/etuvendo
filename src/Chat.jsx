@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, CheckCheck, Mic, Paperclip, Phone, Play, Send, Smile, Square, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Mic, Paperclip, Phone, Play, Send, Smile, Square, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
 
@@ -291,7 +291,7 @@ export default function Chat({ initial, toast, go }) {
   const callTitle = call.state === 'incoming' ? `${nameOf(peer)} t’appelle` : call.state === 'calling' ? 'Appel sortant' : call.state === 'connecting' ? 'Connexion en cours' : call.state === 'failed' ? 'Appel interrompu' : 'Appel en cours';
   return <main className="chat-screen">
     <header className="chat-topbar">
-      <button className="chat-back" onClick={() => go('messages')} aria-label="Retour aux conversations">‹</button>
+      <button className="chat-back" onClick={() => go('messages')} aria-label="Retour aux conversations"><ArrowLeft size={19} /></button>
       <Avatar user={peer} />
       <div className="chat-top-person"><strong>{nameOf(peer)}</strong><small><i className={conversation?.correspondant_en_ligne ? 'online' : ''} />{conversation?.correspondant_ecrit ? 'Écrit un message…' : conversation?.correspondant_en_ligne ? 'En ligne' : peer?.institution?.nom || 'Étudiant EtuVendo'}</small></div>
       <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>
@@ -325,11 +325,11 @@ export default function Chat({ initial, toast, go }) {
     {callActive && <div className="call-screen-scrim"><section className={'call-screen-card state-' + call.state} role="dialog" aria-modal="true" aria-label={callTitle}>
       <audio ref={call.remoteAudio} autoPlay playsInline />
       <button className="call-close" type="button" aria-label="Fermer l’écran d’appel" onClick={call.hangUp}><X size={19} /></button>
-      <span className="call-brand"><Phone size={15} /> Appel vocal EtuVendo</span>
+      <span className="call-brand"><Phone size={15} /> ETUVENDO · APPEL AUDIO</span><span className="call-state-label"><i />{call.state === 'incoming' ? 'Appel entrant' : call.state === 'calling' ? 'Appel sortant' : call.state === 'connecting' ? 'Connexion audio' : call.state === 'failed' ? 'Appel interrompu' : 'En communication'}</span>
       <div className="call-avatar-wrap"><Avatar user={peer} /><span className="call-pulse" /><span className="call-pulse call-pulse-inner" /></div>
       <h2>{nameOf(peer)}</h2>
       <p className="call-role">{peer?.institution?.nom || 'Étudiant EtuVendo'}</p>
-      <p>{call.state === 'incoming' ? 'Vous appelle…' : call.state === 'calling' ? 'Appel sortant…' : call.state === 'connecting' ? 'Connexion audio…' : callTitle}</p>
+      <p className="call-status" role="status">{call.state === 'incoming' ? 'Vous appelle…' : call.state === 'calling' ? 'Appel sortant…' : call.state === 'connecting' ? 'Connexion audio…' : callTitle}</p>
       {conversation?.annonce?.titre && <div className="call-listing"><span>À propos de l’annonce</span><strong>{conversation.annonce.titre}</strong></div>}
       <span className="call-elapsed">{call.state === 'active' ? formatDuration(callSeconds) : call.state === 'failed' ? 'Vérifie Internet et réessaie.' : call.state === 'incoming' ? 'Appel vocal entrant' : 'Audio · EtuVendo'}</span>
       <div className="call-actions">
@@ -337,6 +337,7 @@ export default function Chat({ initial, toast, go }) {
           : call.state === 'failed' ? <><button type="button" className="call-answer" onClick={() => { call.hangUp(); window.setTimeout(call.startCall, 120); }}><Phone size={22} /><span>Rappeler</span></button><button type="button" className="call-decline" onClick={call.hangUp}><X size={22} /><span>Fermer</span></button></>
           : <button type="button" className="call-end" onClick={() => { call.hangUp(); setCallNotice('Appel terminé'); }}><Phone size={23} /><span>{call.state === 'calling' ? 'Annuler l’appel' : 'Raccrocher'}</span></button>}
       </div>
+      <span className="call-footer">Un échange direct, entre étudiants.</span>
     </section></div>}
   </main>;
 }
