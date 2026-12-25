@@ -406,3 +406,34 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
   .call-screen-card .call-actions button > svg { flex-basis: 58px; width: 58px; height: 58px; padding: 17px; }
   .call-screen-card .call-actions button span { font-size: 10px; }
 }
+
+/* Final interaction pass: readable button labels, predictable focus, and
+   comfortable hit areas across the app. */
+button:disabled,
+.btn:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+  filter: saturate(.72);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  line-height: 1.25;
+  text-align: center;
+}
+.filter-pill { min-height: 44px; }
+.hero-play { min-height: 44px; }
+.hero-dots button { width: 44px; height: 44px; }
+.hero-dots button::after { top: 20px; left: 19px; }
+.hero-dots button.active::after { left: 12px; }
+.search-submit { width: 44px; height: 44px; }
+.password-toggle { width: 44px; min-width: 44px; height: 44px; right: 6px; }
+.password-toggle:hover,.password-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.admin-close-menu,.admin-menu-toggle { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.admin-action-icon { width: 44px; height: 44px; }
+.admin-pagination button { width: 44px; height: 44px; }
+.admin-person-cell { min-height: 44px; }
+.photo-picker-item > button { min-width: 40px; min-height: 40px; }
