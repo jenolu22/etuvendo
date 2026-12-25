@@ -452,3 +452,26 @@ button:disabled,
 .admin-pagination button { width: 44px; height: 44px; }
 .admin-person-cell { min-height: 44px; }
 .photo-picker-item > button { min-width: 40px; min-height: 40px; }
+
+/* Voice-note review is a dedicated compact card; keep its controls clear on
+   narrow screens and keep the EtuVendo mark legible in the app header. */
+.voice-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; min-width: 0; padding: 12px; }
+.voice-preview-header { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.voice-preview-header > span { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 12px; color: var(--primary); background: var(--primary-soft); }
+.voice-preview-header > div { display: grid; min-width: 0; gap: 2px; }
+.voice-preview-header strong { color: var(--text); font-size: 13px; }
+.voice-preview-header small { color: var(--muted); font-size: 11px; }
+.voice-preview .chat-voice-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) 42px; width: 100%; min-width: 0; }
+.voice-preview-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; width: 100%; }
+.voice-preview-actions button { width: 100%; min-width: 0; min-height: 44px; padding: 7px 8px; font-size: 12px; line-height: 1.2; white-space: normal; }
+.voice-preview-actions .voice-preview-send { grid-column: 1 / -1; grid-row: 1; color: #fff; background: var(--primary); }
+.voice-preview-actions .voice-preview-rerecord { color: var(--primary); background: var(--primary-soft); }
+.voice-preview-actions .voice-preview-delete { color: var(--danger); background: var(--etu-negative-soft); }
+.topbar .logo-img { display: block; flex: 0 0 44px; width: 44px; height: 44px; padding: 3px; border: 1px solid var(--outline); border-radius: 13px; background: #fff; object-fit: contain; }
+@media (max-width: 699px) {
+  .voice-preview { gap: 8px; padding: 10px; border-radius: 15px; }
+  .voice-preview .chat-voice-card { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 6px; padding: 8px; }
+  .voice-preview .voice-play { width: 40px; height: 40px; }
+  .voice-preview .voice-speed { width: 38px; height: 36px; }
+  .topbar .logo-img { flex-basis: 42px; width: 42px; height: 42px; }
+}

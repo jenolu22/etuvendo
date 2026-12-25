@@ -361,7 +361,15 @@ export default function Chat({ initial, toast, go }) {
         {!locked && <small>← Annuler · ↑ Verrouiller</small>}
         {locked && <div className="voice-recording-actions"><button type="button" className="voice-cancel" onClick={() => finishRecording(true)}>Annuler</button><button type="button" className="voice-stop" onClick={() => finishRecording(false)}><Square size={16} /> Terminer</button></div>}
       </div>}
-      {voiceDraft && <div className="voice-preview" role="group" aria-label="Écouter la note vocale avant envoi"><strong>Écoute avant l’envoi</strong><VoicePlayer src={voiceDraft.preview} label="Aperçu vocal" /><div className="voice-preview-actions"><button type="button" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); startRecording(true); }}>Réenregistrer</button><button type="button" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); }}>Supprimer</button><button type="button" disabled={voiceBusy} onClick={sendVoice}>{voiceBusy ? 'Envoi…' : 'Envoyer la note'}</button></div></div>}
+      {voiceDraft && <div className="voice-preview" role="group" aria-label="Écouter la note vocale avant envoi">
+        <div className="voice-preview-header"><span><Mic size={17} /></span><div><strong>Écoute avant l’envoi</strong><small>Vérifie ta note vocale</small></div></div>
+        <VoicePlayer src={voiceDraft.preview} label="Aperçu vocal" />
+        <div className="voice-preview-actions">
+          <button type="button" className="voice-preview-send" disabled={voiceBusy} onClick={sendVoice}>{voiceBusy ? 'Envoi…' : 'Envoyer la note vocale'}</button>
+          <button type="button" className="voice-preview-rerecord" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); startRecording(true); }}>Réenregistrer</button>
+          <button type="button" className="voice-preview-delete" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); }}>Supprimer</button>
+        </div>
+      </div>}
       {files.length > 0 && <div className="attachment-preview">{files.map((file, index) => <div key={file.name + index}><Paperclip size={15} /><span>{file.name}</span><button type="button" onClick={() => setFiles(items => items.filter((_, itemIndex) => itemIndex !== index))} aria-label="Retirer le fichier">×</button></div>)}<button type="button" disabled={sending} onClick={sendFiles}>{sending ? 'Envoi…' : `Envoyer ${files.length} fichier${files.length > 1 ? 's' : ''}`}</button></div>}
       <form className="chat-compose" onSubmit={event => { event.preventDefault(); sendText(); }}>
         <button type="button" className="compose-icon" aria-label="Stickers" aria-expanded={stickersOpen} onClick={() => setStickersOpen(value => !value)}><Smile size={21} /></button>
