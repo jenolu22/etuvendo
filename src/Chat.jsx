@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCheck, Mic, MicOff, Paperclip, Phone, Play, Send, Smile, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ChevronRight, Mic, MicOff, Paperclip, Phone, Play, Send, ShoppingBag, Smile, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
 
@@ -297,7 +297,11 @@ export default function Chat({ initial, toast, go }) {
       <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>
     </header>
     {callNotice && <div className="chat-call-notice" role="status">{callNotice}<button type="button" aria-label="Fermer" onClick={() => setCallNotice('')}><X size={17} /></button></div>}
-    {conversation?.annonce?.titre && <div className="chat-product-context"><span className="chat-product-thumb">{conversation.annonce.photos?.[0] ? <img src={conversation.annonce.photos[0]} alt="" /> : <Paperclip size={19} />}</span><span><strong>{conversation.annonce.titre}</strong><small>{conversation.annonce.etat || 'Annonce EtuVendo'}</small></span><span className="chat-product-chevron">›</span></div>}
+    {conversation?.annonce?.titre && <button type="button" className="chat-product-context" onClick={() => go('detail', conversation.annonce)} aria-label={`Ouvrir l’annonce ${conversation.annonce.titre}`}>
+      <span className="chat-product-thumb">{conversation.annonce.photos?.[0] ? <img src={conversation.annonce.photos[0]} alt="" /> : <ShoppingBag size={20} />}</span>
+      <span className="chat-product-info"><small className="chat-product-eyebrow">Annonce partagée</small><strong>{conversation.annonce.titre}</strong><span className="chat-product-meta">{conversation.annonce.prix_fc != null && <b>{Number(conversation.annonce.prix_fc).toLocaleString('fr-FR')} FC</b>}{conversation.annonce.etat && <i>{conversation.annonce.etat}</i>}</span></span>
+      <span className="chat-product-open">Voir<ChevronRight size={16} /></span>
+    </button>}
     <section className="chat-thread" ref={thread} aria-label="Messages de la conversation" onScroll={event => event.currentTarget.scrollTop < 40 && older()}>
       {loadingOlder && <div className="chat-history-loading">Chargement des anciens messages…</div>}
       {hasOlder && !loadingOlder && <button className="chat-load-older" onClick={older}>Voir les messages précédents</button>}
