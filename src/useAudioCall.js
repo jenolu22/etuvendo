@@ -5,6 +5,8 @@ import { api } from './api.js';
 export function useAudioCall(conversationId, toast) {
   const [state, setState] = useState('idle');
   const [incoming, setIncoming] = useState(null);
+  const [muted, setMuted] = useState(false);
+  const [remoteMuted, setRemoteMuted] = useState(false);
   const stateRef = useRef('idle');
   const toastRef = useRef(toast);
   const connection = useRef(null);
@@ -36,12 +38,24 @@ export function useAudioCall(conversationId, toast) {
     connection.current = null;
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
+    setMuted(false);
+    setRemoteMuted(false);
     pendingCandidates.current = [];
     callId.current = null;
     if (remoteAudio.current) remoteAudio.current.srcObject = null;
     setIncoming(null);
     setState('idle');
   }, [sendSignal]);
+
+  const toggleMute = useCallback(() => {
+    const next = !muted;
+    stream.current?.getAudioTracks().forEach(track => { track.enabled = !next; });
+    setMuted(next);
+  }, [muted]);
+
+  const toggleRemoteAudio = useCallback(() => {
+    setRemoteMuted(value => !value);
+  }, []);
 
   const createConnection = useCallback(async () => {
     let iceServers = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
@@ -189,5 +203,5 @@ export function useAudioCall(conversationId, toast) {
     return () => clearTimeout(timeout);
   }, [close, state]);
 
-  return { state, incoming, startCall, acceptCall, declineCall, hangUp: () => close(true), remoteAudio };
+  return { state, incoming, muted, remoteMuted, toggleMute, toggleRemoteAudio, startCall, acceptCall, declineCall, hangUp: () => close(true), remoteAudio };
 }

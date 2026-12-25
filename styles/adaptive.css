@@ -265,3 +265,77 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
   .chat-message.mine .chat-message-content > small { color: #c5d0e4; }
   .chat-message.mine .chat-message-meta time { color: #c5d0e4; }
 }
+
+/* Conversation and call screens follow the EtuVendo call reference. */
+.chat-product-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 10px 18px;
+  border-bottom: 1px solid #e0e6f2;
+  background: #fff;
+}
+.chat-product-thumb { display: grid; flex: 0 0 58px; width: 58px; height: 58px; place-items: center; overflow: hidden; border-radius: 13px; color: #2448bd; background: #e5edff; }
+.chat-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.chat-product-context > span:nth-child(2) { display: grid; min-width: 0; gap: 4px; }
+.chat-product-context strong { overflow: hidden; color: #17243c; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.chat-product-context small { color: #62718c; font-size: 11px; }
+.chat-product-chevron { margin-left: auto; color: #687995; font-size: 30px; line-height: 1; }
+
+.call-screen-scrim { background: rgba(9, 28, 71, .78); backdrop-filter: blur(9px); }
+.call-screen-card {
+  width: min(100%, 440px);
+  min-height: min(690px, calc(100dvh - 48px));
+  justify-content: space-between;
+  padding: 32px 28px 26px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 30px;
+  color: #fff;
+  background: radial-gradient(ellipse at 50% 35%, rgba(45,104,218,.68), transparent 43%), linear-gradient(155deg, #0b48b8 0%, #073891 58%, #062d78 100%);
+  box-shadow: 0 28px 80px rgba(3, 19, 58, .4);
+}
+.call-brand { display: grid; justify-items: center; gap: 4px; margin: 0; color: #fff; }
+.call-brand strong { font: 750 27px/1 var(--font-title); letter-spacing: -.04em; }
+.call-brand strong span { color: #ff721f; }
+.call-brand small { color: rgba(255,255,255,.78); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.call-state-label { margin: 15px 0 0; color: #fff; font-size: 15px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+.call-state-label i { width: 7px; height: 7px; background: #ff6a1a; }
+.state-incoming .call-state-label i,.state-active .call-state-label i { background: #5de29b; }
+.call-avatar-wrap { position: relative; display: grid; flex: 0 0 154px; width: 154px; height: 154px; margin: 0; place-items: center; }
+.call-avatar-wrap > .avatar,.call-avatar-wrap > .avatar-img { z-index: 1; width: 88px; height: 88px; border: 0; color: #3972df; background: #f2f7ff; box-shadow: 0 5px 20px rgba(0,0,0,.12); font-size: 26px; }
+.call-pulse,.call-pulse-inner { position: absolute; inset: 1px; border: 1px solid rgba(160,195,255,.25); border-radius: 50%; background: rgba(111,157,244,.1); }
+.call-pulse-inner { inset: 19px; border-color: rgba(160,195,255,.3); background: rgba(111,157,244,.12); }
+.state-active .call-pulse,.state-active .call-pulse-inner { animation: none; opacity: 1; }
+.call-screen-card h2 { margin: -4px 0 0; color: #fff; font-size: 25px; }
+.call-role { margin: -10px 0 0; color: rgba(255,255,255,.78); font-size: 13px; font-weight: 450; }
+.call-elapsed { margin: -10px 0 0; color: #fff; font: 550 16px/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
+.call-screen-card > .voice-wave { width: min(210px, 70%); height: 46px; margin: -8px 0 0; color: #dceaff; }
+.call-screen-card > .voice-wave i { width: 4px; max-width: 5px; height: calc(5px + var(--bar,.3) * 35px); opacity: .85; }
+.call-screen-card .call-actions { display: flex; width: 100%; align-items: start; justify-content: center; gap: clamp(18px, 5vw, 38px); margin: 4px 0 0; }
+.call-screen-card .call-actions button { display: flex; flex: 0 1 92px; min-width: 74px; min-height: 92px; align-items: center; justify-content: start; gap: 10px; padding: 0; color: #fff; background: transparent; }
+.call-screen-card .call-actions button > svg { display: grid; flex: 0 0 60px; width: 60px; height: 60px; padding: 18px; color: #fff; background: #164eaf; }
+.call-screen-card .call-actions .call-answer > svg { background: #20bd71; }
+.call-screen-card .call-actions .call-end > svg,
+.call-screen-card .call-actions .call-decline > svg { background: #f12d1b; transform: rotate(135deg); }
+.call-screen-card .call-actions .call-toggle.is-muted > svg { background: #5573ad; }
+.call-screen-card .call-actions button span { max-width: 92px; color: #fff; font-size: 11px; text-align: center; }
+.call-footer { margin: 0; color: rgba(255,255,255,.62); }
+.state-incoming .call-actions { margin-top: 10px; }
+.state-incoming .call-actions button { flex-basis: 100px; }
+
+@media (max-width: 699px) {
+  .chat-product-context { min-height: 66px; padding: 7px 12px; gap: 9px; }
+  .chat-product-thumb { flex-basis: 50px; width: 50px; height: 50px; }
+  .call-screen-scrim { padding: 0; background: #082f82; backdrop-filter: none; }
+  .call-screen-card { width: 100%; min-height: 100dvh; border: 0; border-radius: 0; padding: max(30px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom)); }
+  .call-brand strong { font-size: 25px; }
+  .call-state-label { margin-top: 25px; }
+  .call-avatar-wrap { flex-basis: 170px; width: 170px; height: 170px; }
+  .call-avatar-wrap > .avatar,.call-avatar-wrap > .avatar-img { width: 92px; height: 92px; }
+  .call-screen-card h2 { font-size: 26px; }
+  .call-screen-card .call-actions { gap: clamp(11px, 4vw, 24px); margin-top: 14px; }
+  .call-screen-card .call-actions button { flex-basis: 82px; min-width: 70px; }
+  .call-screen-card .call-actions button > svg { flex-basis: 58px; width: 58px; height: 58px; padding: 17px; }
+  .call-screen-card .call-actions button span { font-size: 10px; }
+}

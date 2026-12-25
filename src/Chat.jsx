@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCheck, Mic, Paperclip, Phone, Play, Send, Smile, Square, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Mic, MicOff, Paperclip, Phone, Play, Send, Smile, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
 
@@ -297,6 +297,7 @@ export default function Chat({ initial, toast, go }) {
       <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>
     </header>
     {callNotice && <div className="chat-call-notice" role="status">{callNotice}<button type="button" aria-label="Fermer" onClick={() => setCallNotice('')}><X size={17} /></button></div>}
+    {conversation?.annonce?.titre && <div className="chat-product-context"><span className="chat-product-thumb">{conversation.annonce.photos?.[0] ? <img src={conversation.annonce.photos[0]} alt="" /> : <Paperclip size={19} />}</span><span><strong>{conversation.annonce.titre}</strong><small>{conversation.annonce.etat || 'Annonce EtuVendo'}</small></span><span className="chat-product-chevron">›</span></div>}
     <section className="chat-thread" ref={thread} aria-label="Messages de la conversation" onScroll={event => event.currentTarget.scrollTop < 40 && older()}>
       {loadingOlder && <div className="chat-history-loading">Chargement des anciens messages…</div>}
       {hasOlder && !loadingOlder && <button className="chat-load-older" onClick={older}>Voir les messages précédents</button>}
@@ -323,19 +324,16 @@ export default function Chat({ initial, toast, go }) {
       <p className="voice-hint">Maintiens le micro pour parler · glisse à gauche pour annuler</p>
     </footer>
     {callActive && <div className="call-screen-scrim"><section className={'call-screen-card state-' + call.state} role="dialog" aria-modal="true" aria-label={callTitle}>
-      <audio ref={call.remoteAudio} autoPlay playsInline />
-      <button className="call-close" type="button" aria-label="Fermer l’écran d’appel" onClick={call.hangUp}><X size={19} /></button>
-      <span className="call-brand"><Phone size={15} /> ETUVENDO · APPEL AUDIO</span><span className="call-state-label"><i />{call.state === 'incoming' ? 'Appel entrant' : call.state === 'calling' ? 'Appel sortant' : call.state === 'connecting' ? 'Connexion audio' : call.state === 'failed' ? 'Appel interrompu' : 'En communication'}</span>
+      <audio ref={call.remoteAudio} autoPlay playsInline muted={call.remoteMuted} />
+      <span className="call-brand"><strong>Etu<span>Vendo</span></strong><small>CONVERSATIONS &amp; APPELS</small></span>
+      <span className="call-state-label"><i />{call.state === 'incoming' ? 'Appel audio entrant' : call.state === 'calling' ? 'Appel sortant' : call.state === 'connecting' ? 'Connexion audio' : call.state === 'failed' ? 'Appel interrompu' : 'Appel en cours'}</span>
       <div className="call-avatar-wrap"><Avatar user={peer} /><span className="call-pulse" /><span className="call-pulse call-pulse-inner" /></div>
       <h2>{nameOf(peer)}</h2>
-      <p className="call-role">{peer?.institution?.nom || 'Étudiant EtuVendo'}</p>
-      <p className="call-status" role="status">{call.state === 'incoming' ? 'Vous appelle…' : call.state === 'calling' ? 'Appel sortant…' : call.state === 'connecting' ? 'Connexion audio…' : callTitle}</p>
-      {conversation?.annonce?.titre && <div className="call-listing"><span>À propos de l’annonce</span><strong>{conversation.annonce.titre}</strong></div>}
-      <span className="call-elapsed">{call.state === 'active' ? formatDuration(callSeconds) : call.state === 'failed' ? 'Vérifie Internet et réessaie.' : call.state === 'incoming' ? 'Appel vocal entrant' : 'Audio · EtuVendo'}</span>
+      {call.state === 'active' ? <><span className="call-elapsed">{formatDuration(callSeconds)}</span><Waveform active /></> : <p className="call-role">{call.state === 'incoming' ? 'Vous appelle…' : call.state === 'calling' ? 'Appel sortant…' : call.state === 'connecting' ? 'Connexion audio…' : call.state === 'failed' ? 'Vérifie Internet et réessaie.' : peer?.institution?.nom || 'Étudiant EtuVendo'}</p>}
       <div className="call-actions">
-        {call.state === 'incoming' ? <><button type="button" className="call-answer" onClick={call.acceptCall}><Phone size={22} /><span>Répondre</span></button><button type="button" className="call-decline" onClick={() => { call.declineCall(); setCallNotice('Appel refusé'); }}><Phone size={22} /><span>Refuser</span></button></>
+        {call.state === 'incoming' ? <><button type="button" className="call-decline" onClick={() => { call.declineCall(); setCallNotice('Appel refusé'); }}><Phone size={22} /><span>Refuser</span></button><button type="button" className="call-answer" onClick={call.acceptCall}><Phone size={22} /><span>Répondre</span></button></>
           : call.state === 'failed' ? <><button type="button" className="call-answer" onClick={() => { call.hangUp(); window.setTimeout(call.startCall, 120); }}><Phone size={22} /><span>Rappeler</span></button><button type="button" className="call-decline" onClick={call.hangUp}><X size={22} /><span>Fermer</span></button></>
-          : <button type="button" className="call-end" onClick={() => { call.hangUp(); setCallNotice('Appel terminé'); }}><Phone size={23} /><span>{call.state === 'calling' ? 'Annuler l’appel' : 'Raccrocher'}</span></button>}
+          : <><button type="button" className={'call-toggle ' + (call.muted ? 'is-muted' : '')} onClick={call.toggleMute} aria-label={call.muted ? 'Réactiver le micro' : 'Couper le micro'}>{call.muted ? <MicOff size={22} /> : <Mic size={22} />}<span>{call.muted ? 'Micro coupé' : 'Micro'}</span></button><button type="button" className="call-end" onClick={() => { call.hangUp(); setCallNotice('Appel terminé'); }}><Phone size={23} /><span>{call.state === 'calling' ? 'Annuler' : 'Raccrocher'}</span></button><button type="button" className={'call-toggle ' + (call.remoteMuted ? 'is-muted' : '')} onClick={call.toggleRemoteAudio} aria-label={call.remoteMuted ? 'Rétablir le son reçu' : 'Couper le son reçu'}>{call.remoteMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}<span>{call.remoteMuted ? 'Son coupé' : 'Haut-parleur'}</span></button></>}
       </div>
       <span className="call-footer">Un échange direct, entre étudiants.</span>
     </section></div>}
