@@ -83,6 +83,26 @@ export default function Chat({ initial, toast, go }) {
   const call = useAudioCall(initial.id, toast);
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
+    const syncViewport = () => {
+      document.documentElement.style.setProperty('--etuvendo-visual-height', `${Math.round(viewport.height)}px`);
+      document.documentElement.classList.toggle('chat-keyboard-open', viewport.height < window.innerHeight * 0.78);
+    };
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    syncViewport();
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      document.documentElement.classList.remove('chat-keyboard-open');
+      document.documentElement.style.removeProperty('--etuvendo-visual-height');
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     api(`/conversations/${initial.id}`).then(data => {
       if (!active) return;

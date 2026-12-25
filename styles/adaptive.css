@@ -293,6 +293,31 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
   .chat-message.mine .chat-message-meta time { color: #c5d0e4; }
 }
 
+/* Let the conversation occupy the complete app area, and follow the visible
+   viewport when the mobile keyboard opens. */
+.route-chat .chat-app-layout {
+  box-sizing: border-box;
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  padding: 72px 0 78px;
+  overflow: hidden;
+}
+.route-chat .chat-app-layout > .view { display: flex; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; }
+.route-chat .chat-screen { width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 759px) {
+  .route-chat .chat-app-layout { padding-top: 62px; padding-bottom: 72px; }
+  .route-chat .chat-app-layout > .view { min-height: 0; }
+  .route-chat .chat-topbar { flex: 0 0 auto; }
+  .route-chat .chat-thread { flex: 1 1 auto; min-height: 0; }
+  .route-chat .chat-compose-area { flex: 0 0 auto; }
+  html.chat-keyboard-open .route-chat .chat-app-layout {
+    height: var(--etuvendo-visual-height, 100dvh);
+    padding-bottom: 0;
+  }
+  html.chat-keyboard-open .route-chat .bottom-nav { display: none; }
+}
+
 /* Conversation and call screens follow the EtuVendo call reference. */
 .chat-product-context {
   display: flex;
