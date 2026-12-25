@@ -150,3 +150,118 @@ button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
 .nav-post > span:not(.nav-icon) { position: static; width: auto; height: auto; padding: 0; background: transparent; box-shadow: none; border-radius: 0; color: inherit; transform: none; }
 .nav-post .nav-icon::before,.nav-post .nav-icon::after { display: none; }
 @media(max-width:699px) { .nav-post .nav-icon { margin-top: 0; width: 38px; height: 34px; border-radius: 11px; box-shadow: none; }.nav-post { gap: 3px; } }
+
+/* Make the sign-in form and the main actions unmistakable on every screen. */
+.auth-form-side .auth-card,
+.auth-form-side .admin-auth-card {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 18px 48px rgba(25, 43, 88, .13);
+}
+.auth-form-side .form-row > label,
+.auth-form-side .admin-auth-card > label {
+  color: #17243c;
+  font-size: 13px;
+  font-weight: 700;
+}
+.auth-form-side .form .input,
+.auth-form-side .form .select,
+.auth-form-side .admin-auth-card .input {
+  min-height: 54px;
+  color: #17243c;
+  background: #fff;
+  border: 1.5px solid #aebbd0;
+  border-radius: 13px;
+  box-shadow: inset 0 1px 2px rgba(20, 35, 65, .04);
+}
+.auth-form-side .form .input::placeholder,
+.auth-form-side .admin-auth-card .input::placeholder { color: #68758c; opacity: 1; }
+.auth-form-side .form .input:hover,
+.auth-form-side .form .select:hover,
+.auth-form-side .admin-auth-card .input:hover { border-color: #7184a7; background: #fff; }
+.auth-form-side .form .input:focus,
+.auth-form-side .form .select:focus,
+.auth-form-side .admin-auth-card .input:focus {
+  border-color: #2448bd;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(36, 72, 189, .15);
+}
+.auth-form-side .password-field { border-radius: 13px; }
+.auth-form-side .password-field .input { padding-right: 52px; }
+.auth-form-side .password-toggle { color: #35476a; }
+.auth-form-side .auth-submit { min-height: 52px; }
+
+.auth-market-art {
+  position: relative;
+  display: flex;
+  min-height: 255px;
+  height: 255px;
+  max-height: none;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  margin: 28px 0 6px;
+  padding: 14px;
+  border: 1px solid rgba(36, 72, 189, .11);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #edf2ff, #fff 70%);
+  mix-blend-mode: normal;
+}
+.auth-market-photos { display: grid; height: 156px; grid-template-columns: 1fr 1.25fr 1fr; align-items: center; gap: 10px; }
+.auth-market-photos img { width: 100%; height: 125px; object-fit: cover; border: 3px solid #fff; border-radius: 15px; box-shadow: 0 8px 20px rgba(23, 43, 89, .14); }
+.auth-market-photos img:first-child { transform: rotate(-6deg) translateY(8px); }
+.auth-market-photos img:nth-child(2) { height: 150px; z-index: 1; }
+.auth-market-photos img:last-child { transform: rotate(6deg) translateY(8px); }
+.auth-market-note { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #dce4f5; border-radius: 13px; background: rgba(255,255,255,.94); }
+.auth-market-note span { display: flex; align-items: center; gap: 6px; color: #2448bd; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.auth-market-note strong { color: #17243c; font: 600 14px/1.3 var(--font-title); }
+
+.nav-post .nav-icon,
+.nav-post.active .nav-icon {
+  width: 52px;
+  height: 52px;
+  margin-top: -22px;
+  border-radius: 50%;
+  color: #fff;
+  background: #ff651e;
+  box-shadow: 0 5px 16px rgba(255, 101, 30, .32);
+}
+.nav-post .nav-icon .icon { width: 25px; height: 25px; }
+
+.chat-thread { background: #f5f7fc; }
+.chat-message:not(.mine) .chat-bubble {
+  color: #17243c;
+  background: #e8edf6;
+  border: 1px solid #d1d9e8;
+  box-shadow: 0 3px 10px rgba(24, 40, 75, .07);
+}
+.chat-message.mine .chat-bubble {
+  color: #fff;
+  background: linear-gradient(140deg, #2852cf, #173a9d);
+  border: 1px solid #173a9d;
+  box-shadow: 0 4px 12px rgba(23, 58, 157, .2);
+}
+.chat-message:not(.mine) .chat-message-content > small { color: #35435d; }
+.chat-message.mine .chat-message-content > small { color: #3152ad; text-align: right; }
+.chat-message.mine .chat-message-meta time { color: #52658f; }
+
+@media (max-width: 699px) {
+  .auth-market-art { grid-column: 2; grid-row: 1 / 4; width: 125px; height: 154px; min-height: 154px; margin: 0; padding: 7px; border-radius: 16px; }
+  .auth-market-photos { height: 86px; gap: 4px; }
+  .auth-market-photos img { height: 70px; border-width: 2px; border-radius: 8px; }
+  .auth-market-photos img:nth-child(2) { height: 82px; }
+  .auth-market-note { gap: 3px; padding: 6px; border-radius: 8px; }
+  .auth-market-note span { gap: 3px; font-size: 6px; }
+  .auth-market-note span svg { width: 10px; height: 10px; }
+  .auth-market-note strong { font-size: 8px; }
+  .nav-post .nav-icon, .nav-post.active .nav-icon { width: 46px; height: 46px; margin-top: -18px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .chat-thread { background: #101827; }
+  .chat-message:not(.mine) .chat-bubble { color: #f2f5fb; background: #26354d; border-color: #3d4c65; }
+  .chat-message.mine .chat-bubble { color: #fff; background: linear-gradient(140deg, #315edb, #2346ac); border-color: #496bd2; }
+  .chat-message:not(.mine) .chat-message-content > small,
+  .chat-message.mine .chat-message-content > small { color: #c5d0e4; }
+  .chat-message.mine .chat-message-meta time { color: #c5d0e4; }
+}
