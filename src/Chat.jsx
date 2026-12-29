@@ -50,7 +50,7 @@ function VoicePlayer({ src, label = 'Note vocale' }) {
   </div>;
 }
 
-export default function Chat({ initial, toast, go }) {
+export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
   const [conversation, setConversation] = useState(initial);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -81,7 +81,7 @@ export default function Chat({ initial, toast, go }) {
   const preserveScroll = useRef(false);
   const me = getUser();
   const peer = conversation?.vendeur?.id === me?.id ? conversation?.acheteur : conversation?.vendeur;
-  const call = useAudioCall(initial.id, toast);
+  const call = useAudioCall(initial.id, toast, voiceCallsEnabled);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -339,7 +339,7 @@ export default function Chat({ initial, toast, go }) {
       <button className="chat-back" onClick={() => go('messages')} aria-label="Retour aux conversations"><ArrowLeft size={19} /></button>
       <Avatar user={peer} />
       <div className="chat-top-person"><strong>{nameOf(peer)}</strong><small><i className={conversation?.correspondant_en_ligne ? 'online' : ''} />{conversation?.correspondant_ecrit ? 'Écrit un message…' : conversation?.correspondant_en_ligne ? 'En ligne' : peer?.institution?.nom || 'Étudiant EtuVendo'}</small></div>
-      <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>
+      {voiceCallsEnabled && <button className="chat-call" title="Appeler cet étudiant" aria-label="Démarrer un appel vocal" onClick={call.startCall} disabled={callActive}><Phone size={20} /></button>}
     </header>
     {callNotice && <div className="chat-call-notice" role="status">{callNotice}<button type="button" aria-label="Fermer" onClick={() => setCallNotice('')}><X size={17} /></button></div>}
     {conversation?.annonce?.titre && <button type="button" className="chat-product-context" onClick={() => go('detail', conversation.annonce)} aria-label={`Ouvrir l’annonce ${conversation.annonce.titre}`}>

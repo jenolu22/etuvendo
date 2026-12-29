@@ -19,6 +19,11 @@ import { MarketplaceProvider } from './Layout.jsx';
 import { api, clearSession, getToken, getUser } from './api.js';
 
 const publicRoutes = new Set(['landing', 'login', 'register', 'otp', 'admin-login']);
+const defaultModules = { marketplace: true, publishing: true, chat: true, voice_calls: true, notifications: true, reviews: true };
+
+function ModulePausedPage({ go }) {
+  return <main className="module-paused"><img src="/assets/logo-etuvendo.svg" alt="EtuVendo"/><span className="eyebrow">FONCTIONNALITÉ INDISPONIBLE</span><h1>Cette partie est en pause.</h1><p>L’équipe EtuVendo a temporairement désactivé ce module. Tu pourras y revenir dès sa réactivation.</p><button className="btn btn-primary" onClick={() => go('home')}>Retour à l’accueil</button></main>;
+}
 
 function routeFromLocation() {
   const hashRoute = window.location.hash.slice(1).split('?')[0];
@@ -30,6 +35,7 @@ export default function App() {
   const [user, setUser] = useState(getUser);
   const [schools, setSchools] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [modules, setModules] = useState(defaultModules);
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState('');
   const [unread, setUnread] = useState(0);
@@ -83,7 +89,12 @@ export default function App() {
     let active = true;
     api('/institutions').then(rows => active && setSchools(Array.isArray(rows) ? rows : [] )).catch(() => {});
     api('/categories').then(rows => active && setCategories(Array.isArray(rows) ? rows : [])).catch(() => {});
-    return () => { active = false; };
+    const refreshModules = () => api('/modules').then(value => active && value && setModules({ ...defaultModules, ...value })).catch(() => {});
+    const refreshOnFocus = () => { if (document.visibilityState === 'visible') refreshModules(); };
+    refreshModules();
+    const timer = window.setInterval(refreshModules, 30000);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnFocus); };
   }, []);
 
   useEffect(() => {
@@ -95,6 +106,7 @@ export default function App() {
     let active = true;
     const refreshUnread = async () => {
       try {
+        if (!modules.notifications) { if (active) setUnread(0); return; }
         if (route === 'messages' || route === 'chat') {
           await api('/notifications/lire', { method: 'POST', body: {} });
           if (active) setUnread(0);
@@ -108,9 +120,9 @@ export default function App() {
     refreshUnread();
     const timer = window.setInterval(refreshUnread, 20000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [route, user]);
+  }, [route, user, modules.notifications]);
 
-  const context = useMemo(() => ({ selected, user, setUser, toast, go, schools, categories }), [selected, user, schools, categories]);
+  const context = useMemo(() => ({ selected, user, setUser, toast, go, schools, categories, modules }), [selected, user, schools, categories, modules]);
 
   let page;
   if (route === 'landing') page = <LandingPage />;
@@ -129,6 +141,9 @@ export default function App() {
   else if (route === 'profile') page = <ProfilePage />;
   else if (route === 'notifications') page = <NotificationsPage />;
   else page = <HomePage />;
+
+  const requiredModule = ({ home: 'marketplace', search: 'marketplace', detail: 'marketplace', new: 'publishing', messages: 'chat', chat: 'chat', notifications: 'notifications' })[route];
+  if (requiredModule && !modules[requiredModule]) page = <ModulePausedPage go={go} />;
 
   const showShell = Boolean(user) && ['home', 'search', 'detail', 'messages', 'chat', 'new', 'profile', 'notifications'].includes(route);
 

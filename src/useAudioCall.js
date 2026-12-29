@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 
 /** Appels audio WebRTC entre deux participants d'une conversation. */
-export function useAudioCall(conversationId, toast) {
+export function useAudioCall(conversationId, toast, enabled = true) {
   const [state, setState] = useState('idle');
   const [incoming, setIncoming] = useState(null);
   const [muted, setMuted] = useState(false);
@@ -105,6 +105,7 @@ export function useAudioCall(conversationId, toast) {
   }, [conversationId, sendSignal]);
 
   const startCall = useCallback(async () => {
+    if (!enabled) return;
     if (stateRef.current !== 'idle') return;
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return toastRef.current('Les appels ne sont pas pris en charge par ce navigateur.');
     callId.current = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -118,7 +119,7 @@ export function useAudioCall(conversationId, toast) {
       close();
       toastRef.current(explainCallError(error));
     }
-  }, [close, createConnection, sendSignal]);
+  }, [close, createConnection, sendSignal, enabled]);
 
   const acceptCall = useCallback(async () => {
     if (!incoming) return;
@@ -149,6 +150,7 @@ export function useAudioCall(conversationId, toast) {
   }, [incoming, sendSignal]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
     let polling = false;
     const poll = async () => {
@@ -191,7 +193,7 @@ export function useAudioCall(conversationId, toast) {
     const timer = setInterval(poll, 1200);
     poll();
     return () => { active = false; clearInterval(timer); close(); };
-  }, [close, conversationId]);
+  }, [close, conversationId, enabled]);
 
   useEffect(() => {
     if (!['calling', 'connecting'].includes(state)) return undefined;
