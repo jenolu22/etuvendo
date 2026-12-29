@@ -298,6 +298,7 @@ function LegacyChat({ initial, toast, go }) {
 function NewListing({ go, toast, categories = [] }) {
   const [form, setForm] = useState({ titre: '', categorie: categories[0]?.slug || 'manuels', etat: 'Comme neuf', prix_fc: '', description: '', points_remise: '' });
   const [photos, setPhotos] = useState([]);
+  const [step, setStep] = useState(0);
   const [operation, run] = useOperationProgress();
 
   useEffect(() => {
@@ -309,6 +310,14 @@ function NewListing({ go, toast, categories = [] }) {
   function update(event) {
     const { name, value } = event.target;
     setForm(current => ({ ...current, [name]: value }));
+  }
+
+  function continueStep() {
+    if (step === 0 && (!form.titre.trim() || !form.categorie || !form.description.trim())) {
+      toast('Complète le titre, la catégorie et la description avant de continuer.');
+      return;
+    }
+    setStep(value => Math.min(2, value + 1));
   }
 
   async function submit(event) {
@@ -333,62 +342,47 @@ function NewListing({ go, toast, categories = [] }) {
 
   return (
     <div className="listing-create-page listing-create-simple">
-      <header className="page-heading"><div><h1>Vendre un article</h1><p>Renseigne les informations de ton annonce.</p></div></header>
+      <header className="page-heading"><div><span className="page-kicker">LE MARCHÉ DE TON CAMPUS</span><h1>Vendre un article</h1><p>Quelques détails, puis ton annonce est prête.</p></div></header>
+      <ol className="listing-steps" aria-label="Étapes de publication">{[['Article', '01'], ['Photos', '02'], ['Prix et remise', '03']].map(([title, number], index) => <li key={title} className={index === step ? 'active' : index < step ? 'complete' : ''}><span>{index < step ? <Check size={16} /> : number}</span><strong>{title}</strong></li>)}</ol>
       <form className="form panel listing-create-form listing-form-simple" onSubmit={submit}>
         {operation.busy && <OperationProgress message={operation.message} progress={operation.progress} />}
-        <div className="form-row">
-          <label htmlFor="listing-title">Titre de l’article <span>*</span></label>
-          <input id="listing-title" className="input" name="titre" placeholder="Ex. Manuel de mathématiques" required value={form.titre} onChange={update} disabled={operation.busy} />
-        </div>
-        <div className="form-field-pair">
-          <div className="form-row">
-            <label htmlFor="listing-category">Catégorie <span>*</span></label>
-            <select id="listing-category" className="select" name="categorie" value={form.categorie} onChange={update} disabled={operation.busy || !categories.length} required>
-              <option value="">{categories.length ? 'Choisir une catégorie' : 'Aucune catégorie disponible'}</option>
-              {categories.map(category => <option value={category.slug} key={category.id}>{category.nom}</option>)}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="listing-condition">État</label>
-            <select id="listing-condition" className="select" name="etat" value={form.etat} onChange={update} disabled={operation.busy}>
-              <option>Neuf</option><option>Comme neuf</option><option>Très bon état</option><option>Bon état</option><option>État correct</option>
-            </select>
-          </div>
-        </div>
-        <div className="form-field-pair">
-          <div className="form-row">
-            <label htmlFor="listing-price">Prix <span>*</span></label>
-            <div className="input-with-suffix">
-              <input id="listing-price" className="input" name="prix_fc" type="number" min="0" placeholder="0" required value={form.prix_fc} onChange={update} disabled={operation.busy} />
-              <span>FC</span>
-            </div>
-          </div>
-          <div className="form-row">
-            <label htmlFor="listing-meetup">Lieu de remise <small>Facultatif</small></label>
-            <input id="listing-meetup" className="input" name="points_remise" placeholder="Ex. Bibliothèque" value={form.points_remise} onChange={update} disabled={operation.busy} />
-          </div>
-        </div>
-        <div className="form-row">
-          <label htmlFor="listing-description">Description <span>*</span></label>
-          <textarea id="listing-description" className="textarea" name="description" placeholder="Décris brièvement l’article et son état." required value={form.description} onChange={update} disabled={operation.busy} />
-        </div>
-        <div className="form-row listing-photos-row">
-          <label>Photos <small>Facultatif · 5 maximum</small></label>
-          <PhotoPicker files={photos} setFiles={setPhotos} disabled={operation.busy} />
-        </div>
+        {step === 0 && <section className="listing-step-fields"><div><h2>Parle-nous de ton article</h2><p>Un titre clair et une description utile aideront les étudiants à le trouver.</p></div>
+          <div className="form-row"><label htmlFor="listing-title">Titre de l’article <span>*</span></label><input id="listing-title" className="input" name="titre" placeholder="Ex. Manuel de mathématiques" required value={form.titre} onChange={update} disabled={operation.busy} /></div>
+          <div className="form-field-pair"><div className="form-row"><label htmlFor="listing-category">Catégorie <span>*</span></label><select id="listing-category" className="select" name="categorie" value={form.categorie} onChange={update} disabled={operation.busy || !categories.length} required><option value="">{categories.length ? 'Choisir une catégorie' : 'Aucune catégorie disponible'}</option>{categories.map(category => <option value={category.slug} key={category.id}>{category.nom}</option>)}</select></div>
+            <div className="form-row"><label htmlFor="listing-condition">État de l’article</label><select id="listing-condition" className="select" name="etat" value={form.etat} onChange={update} disabled={operation.busy}><option>Neuf</option><option>Comme neuf</option><option>Très bon état</option><option>Bon état</option><option>État correct</option></select></div></div>
+          <div className="form-row"><label htmlFor="listing-description">Description <span>*</span></label><textarea id="listing-description" className="textarea" name="description" placeholder="Décris brièvement l’article et son état." required value={form.description} onChange={update} disabled={operation.busy} /></div>
+        </section>}
+        {step === 1 && <section className="listing-step-fields listing-photo-step"><div><h2>Ajoute quelques photos</h2><p>Les photos aident les autres étudiants à se faire une idée. Tu peux en choisir jusqu’à cinq.</p></div><PhotoPicker files={photos} setFiles={setPhotos} disabled={operation.busy} /></section>}
+        {step === 2 && <section className="listing-step-fields listing-price-step"><div><h2>Fixe ton prix et le lieu de remise</h2><p>Tu pourras échanger avec les étudiants directement dans la messagerie.</p></div><div className="form-field-pair"><div className="form-row"><label htmlFor="listing-price">Prix <span>*</span></label><div className="input-with-suffix"><input id="listing-price" className="input" name="prix_fc" type="number" min="0" placeholder="0" required value={form.prix_fc} onChange={update} disabled={operation.busy} /><span>FC</span></div></div>
+          <div className="form-row"><label htmlFor="listing-meetup">Lieu de remise <small>Facultatif</small></label><input id="listing-meetup" className="input" name="points_remise" placeholder="Ex. Bibliothèque" value={form.points_remise} onChange={update} disabled={operation.busy} /></div></div></section>}
         {!categories.length && <div className="form-availability"><Info size={18} /><p>Les catégories ne sont pas disponibles pour le moment. Réessaie après le rétablissement de la connexion.</p></div>}
-        <button className="btn btn-accent listing-simple-submit" disabled={operation.busy || !categories.length}><Send size={18} />{operation.busy ? 'Publication en cours…' : 'Publier l’annonce'}</button>
+        <div className="listing-step-actions">{step > 0 && <button type="button" className="btn btn-soft" disabled={operation.busy} onClick={() => setStep(value => value - 1)}><ArrowLeft size={17} /> Retour</button>}{step < 2 ? <button type="button" className="btn btn-primary" disabled={operation.busy || !categories.length} onClick={continueStep}>Continuer <ArrowRight size={17} /></button> : <button className="btn btn-accent listing-simple-submit" disabled={operation.busy || !categories.length || !form.prix_fc}><Send size={18} />{operation.busy ? 'Publication en cours…' : 'Publier l’annonce'}</button>}</div>
       </form>
     </div>
   );
 }
+
 function ProfileEnhanced({ user, setUser, toast, go }) {
   const [screen, setScreen] = useState('profile');
+  const [tab, setTab] = useState('information');
   const [photo, setPhoto] = useState();
+  const [listings, setListings] = useState([]);
+  const [listingsLoading, setListingsLoading] = useState(false);
   const [name, setName] = useState(user?.nom || user?.name || '');
   const [password, setPassword] = useState({ ancien_mot_de_passe: '', nouveau_mot_de_passe: '', nouveau_mot_de_passe_confirmation: '' });
   const [showPassword, setShowPassword] = useState({ old: false, next: false, confirm: false });
   const [saving, setSaving] = useState(false);
+  useEffect(() => setName(user?.nom || user?.name || ''), [user?.nom, user?.name]);
+  useEffect(() => {
+    if (tab !== 'listings' || !user?.id) return;
+    let active = true;
+    setListingsLoading(true);
+    api(`/annonces?vendeur_id=${encodeURIComponent(user.id)}`)
+      .then(rows => { if (active) setListings(Array.isArray(rows) ? rows : []); })
+      .catch(error => { if (active) toast(error.message); })
+      .finally(() => { if (active) setListingsLoading(false); });
+    return () => { active = false; };
+  }, [tab, user?.id, toast]);
   async function savePhoto(file) {
     if (!file || saving) return;
     setPhoto(file); setSaving(true);
@@ -408,7 +402,24 @@ function ProfileEnhanced({ user, setUser, toast, go }) {
   const displayUser = photo ? { ...user, avatar_url: URL.createObjectURL(photo) } : user;
   if (screen === 'edit') return <main className="profile-screen"><button className="profile-back" onClick={() => setScreen('profile')}>← Retour au profil</button><form className="profile-edit-card form" onSubmit={saveProfile}><div className="profile-screen-heading"><span className="profile-screen-icon"><Pencil size={20} /></span><div><h1>Modifier le profil</h1><p>Actualise les informations visibles par les étudiants.</p></div></div><div className="profile-edit-avatar"><Avatar user={displayUser} editable onEdit={() => document.getElementById('profile-photo-input-edit')?.click()} /><input id="profile-photo-input-edit" className="file-input" type="file" accept="image/*" onChange={event => setPhoto(event.target.files?.[0])} /><span>Clique sur le crayon pour changer la photo</span></div><div className="form-row"><label>Nom complet</label><input className="input" value={name} onChange={event => setName(event.target.value)} required /></div><div className="form-row"><label>Email utilisé</label><input className="input" value={user?.email || ''} readOnly /></div><button className="btn btn-primary" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer les modifications'}</button></form></main>;
   if (screen === 'password') return <main className="profile-screen"><button className="profile-back" onClick={() => setScreen('profile')}>← Retour au profil</button><form className="profile-edit-card form" onSubmit={savePassword}><div className="profile-screen-heading"><span className="profile-screen-icon"><ShieldCheck size={20} /></span><div><h1>Modifier le mot de passe</h1><p>Choisis un mot de passe personnel d’au moins 8 caractères.</p></div></div><div className="form-row"><label>Ancien mot de passe</label><div className="password-field"><input className="input" type={showPassword.old ? 'text' : 'password'} value={password.ancien_mot_de_passe} onChange={event => setPassword({ ...password, ancien_mot_de_passe: event.target.value })} required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, old: !showPassword.old })} aria-label="Afficher ou masquer l’ancien mot de passe">{showPassword.old ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div><div className="form-row"><label>Nouveau mot de passe</label><div className="password-field"><input className="input" type={showPassword.next ? 'text' : 'password'} minLength="8" value={password.nouveau_mot_de_passe} onChange={event => setPassword({ ...password, nouveau_mot_de_passe: event.target.value })} required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, next: !showPassword.next })} aria-label="Afficher ou masquer le nouveau mot de passe">{showPassword.next ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div><div className="form-row"><label>Confirmer le nouveau mot de passe</label><div className="password-field"><input className="input" type={showPassword.confirm ? 'text' : 'password'} minLength="8" value={password.nouveau_mot_de_passe_confirmation} onChange={event => setPassword({ ...password, nouveau_mot_de_passe_confirmation: event.target.value })} required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, confirm: !showPassword.confirm })} aria-label="Afficher ou masquer la confirmation">{showPassword.confirm ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div><button className="btn btn-primary" disabled={saving}>{saving ? 'Modification…' : 'Modifier le mot de passe'}</button></form></main>;
-  return <div className="profile-page"><section className="profile-card panel"><div className="profile-card-top"><img className="profile-card-logo" src={logo} alt="" /><span className="profile-card-label">EtuVendo</span></div><div className="profile-avatar-wrap"><Avatar user={displayUser} editable onEdit={() => document.getElementById('profile-photo-input-new')?.click()} /><input id="profile-photo-input-new" className="file-input" type="file" accept="image/*" onChange={event => savePhoto(event.target.files?.[0])} /></div><h1>{label(user)}</h1><p className="profile-role">Étudiant · {user?.institution?.nom || 'Campus EtuVendo'}</p><p className="profile-email">{user?.email || 'Email non renseigné'}</p><div className="profile-color-wave" /><div className="profile-actions"><button className="btn btn-primary" onClick={() => setScreen('edit')}><Pencil size={16} /> Modifier le profil</button><button className="btn btn-soft profile-password-button" onClick={() => setScreen('password')}><ShieldCheck size={16} /> Modifier le mot de passe</button></div><nav className="profile-shortcuts" aria-label="Actions du profil"><button type="button" className="active"><UserRound size={18} /><span>Mon profil</span></button><button type="button" onClick={() => goTo('messages')}><MessageCircle size={18} /><span>Messages</span></button><button type="button" onClick={() => goTo('new')}><Plus size={18} /><span>Publier une annonce</span></button><button type="button" onClick={() => goTo('notifications')}><Bell size={18} /><span>Notifications</span></button></nav>{saving && <p className="profile-saving">Enregistrement de la photo…</p>}</section></div>;
+  return <div className="profile-page profile-workspace-layout">
+    <section className="profile-card profile-overview-card panel">
+      <div className="profile-card-top"><img className="profile-card-logo" src={logo} alt="" /><span className="profile-card-label">EtuVendo · Mon espace</span></div>
+      <div className="profile-avatar-wrap"><Avatar user={displayUser} editable onEdit={() => document.getElementById('profile-photo-input-new')?.click()} /><input id="profile-photo-input-new" className="file-input" type="file" accept="image/*" onChange={event => savePhoto(event.target.files?.[0])} /></div>
+      <h1>{label(user)}</h1><p className="profile-role">Étudiant · {user?.institution?.nom || 'Campus EtuVendo'}</p><p className="profile-email">{user?.email || 'Email non renseigné'}</p>
+      <span className="profile-campus-badge"><ShieldCheck size={15} /> Compte EtuVendo</span>
+      <div className="profile-actions"><button className="btn btn-primary" onClick={() => setScreen('edit')}><Pencil size={16} /> Modifier le profil</button><button className="btn btn-soft profile-password-button" onClick={() => setTab('security')}><ShieldCheck size={16} /> Sécurité du compte</button></div>
+      <nav className="profile-shortcuts" aria-label="Raccourcis"><button type="button" onClick={() => go?.('messages')}><MessageCircle size={18} /><span>Messages</span></button><button type="button" onClick={() => go?.('new')}><Plus size={18} /><span>Créer une annonce</span></button><button type="button" onClick={() => go?.('notifications')}><Bell size={18} /><span>Notifications</span></button></nav>
+      {saving && <p className="profile-saving">Enregistrement de la photo…</p>}
+    </section>
+    <section className="profile-section-card panel">
+      <header className="profile-workspace-heading"><div><span className="page-kicker">MON ESPACE</span><h2>{tab === 'information' ? 'Mon profil' : tab === 'security' ? 'Sécurité du compte' : 'Mes annonces'}</h2><p>{tab === 'information' ? 'Gère les informations visibles par les autres étudiants.' : tab === 'security' ? 'Protège l’accès à ton compte EtuVendo.' : 'Retrouve les articles que tu proposes sur ton campus.'}</p></div><img src={logo} alt="EtuVendo" /></header>
+      <nav className="profile-tabs" aria-label="Sections du profil"><button className={tab === 'information' ? 'active' : ''} onClick={() => setTab('information')}>Informations</button><button className={tab === 'security' ? 'active' : ''} onClick={() => setTab('security')}>Sécurité</button><button className={tab === 'listings' ? 'active' : ''} onClick={() => setTab('listings')}>Mes annonces</button></nav>
+      {tab === 'information' && <div className="profile-information-panel"><div className="profile-info-row"><span>Nom complet</span><strong>{label(user)}</strong></div><div className="profile-info-row"><span>Adresse email</span><strong>{user?.email || 'Non renseignée'}</strong></div><div className="profile-info-row"><span>Établissement</span><strong>{user?.institution?.nom || 'Non renseigné'}</strong></div><button className="btn btn-primary" onClick={() => setScreen('edit')}><Pencil size={16} /> Modifier mes informations</button></div>}
+      {tab === 'security' && <form className="profile-security-form form" onSubmit={savePassword}><div className="profile-security-note"><ShieldCheck size={19} /><span><strong>Choisis un mot de passe unique</strong><small>Il doit contenir au moins 8 caractères.</small></span></div><div className="form-row"><label>Mot de passe actuel</label><div className="password-field"><input className="input" type={showPassword.old ? 'text' : 'password'} value={password.ancien_mot_de_passe} onChange={event => setPassword({ ...password, ancien_mot_de_passe: event.target.value })} autoComplete="current-password" required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, old: !showPassword.old })} aria-label={showPassword.old ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword.old ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div><div className="form-field-pair"><div className="form-row"><label>Nouveau mot de passe</label><div className="password-field"><input className="input" type={showPassword.next ? 'text' : 'password'} minLength="8" value={password.nouveau_mot_de_passe} onChange={event => setPassword({ ...password, nouveau_mot_de_passe: event.target.value })} autoComplete="new-password" required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, next: !showPassword.next })} aria-label={showPassword.next ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword.next ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div><div className="form-row"><label>Confirmer le nouveau mot de passe</label><div className="password-field"><input className="input" type={showPassword.confirm ? 'text' : 'password'} minLength="8" value={password.nouveau_mot_de_passe_confirmation} onChange={event => setPassword({ ...password, nouveau_mot_de_passe_confirmation: event.target.value })} autoComplete="new-password" required /><button type="button" className="password-toggle" onClick={() => setShowPassword({ ...showPassword, confirm: !showPassword.confirm })} aria-label={showPassword.confirm ? 'Masquer la confirmation' : 'Afficher la confirmation'}>{showPassword.confirm ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div></div><button className="btn btn-primary" disabled={saving}>{saving ? 'Modification…' : 'Modifier le mot de passe'}</button></form>}
+      {tab === 'listings' && (listingsLoading ? <div className="profile-listings-state">Chargement de tes annonces…</div> : listings.length ? <div className="profile-listings-grid">{listings.map(item => <button type="button" className="profile-listing-card" key={item.id} onClick={() => go?.('detail', item)}><span className="profile-listing-image">{item.photos?.[0] ? <img src={item.photos[0]} alt="" loading="lazy" /> : <ShoppingBag size={25} />}</span><span className="profile-listing-copy"><strong>{item.titre}</strong><small>{item.categorie} · {item.statut === 'vendue' ? 'Vendu' : 'En vente'}</small><b>{money(item.prix_fc)}</b></span><ChevronRight size={17} /></button>)}</div> : <div className="profile-listings-state"><span><ShoppingBag size={24} /></span><strong>Pas encore d’annonce</strong><p>Publie ton premier article pour le proposer aux étudiants de ton campus.</p><button className="btn btn-accent" onClick={() => go?.('new')}><Plus size={16} /> Créer une annonce</button></div>)}
+    </section>
+  </div>;
 }
 
 function Detail({ item, go, toast, categories = [] }) {

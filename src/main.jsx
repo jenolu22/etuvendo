@@ -14,3 +14,5 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 createRoot(document.getElementById('app')).render(<App />);
+
+import '../styles/reference-redesign.css';
