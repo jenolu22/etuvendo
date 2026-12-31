@@ -160,6 +160,7 @@ body { background: var(--surface); color: var(--text); }
 .admin-stat-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }.admin-dash-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.admin-empty > span { color: var(--etu-blue); background: var(--etu-blue-soft); }
 
 /* Keep the admin workspace and its metric cards fluid at desktop and browser zoom. */
+#app.app-shell:has(> .admin-shell) { display: block; width: 100%; min-height: 100dvh; }
 .admin-shell { width: 100%; min-width: 0; grid-template-columns: minmax(220px,248px) minmax(0,1fr); }
 .admin-main { width: auto; max-width: none; min-width: 0; margin: 0; }
 .admin-content { width: 100%; max-width: 1440px; min-width: 0; box-sizing: border-box; }
