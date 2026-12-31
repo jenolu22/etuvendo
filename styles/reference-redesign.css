@@ -159,6 +159,17 @@ body { background: var(--surface); color: var(--text); }
 .admin-toolbar select,.admin-toolbar input,.admin-date-filters input,.role-member select,.admin-data-table select { border-color: #d8e3f2; color: var(--etu-ink); background: #fff; }.admin-search { border-color: #d8e3f2; background: #fff; }.admin-search input { background: transparent; }.admin-data-table th { color: #627493; background: #f7f9fd; }.admin-data-table td { color: #263a5e; }.admin-primary { color: #fff; background: var(--etu-blue); }.admin-secondary { color: var(--etu-blue); border-color: #ccdaf0; background: #fff; }.admin-secondary:hover { background: var(--etu-blue-soft); }
 .admin-stat-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }.admin-dash-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.admin-empty > span { color: var(--etu-blue); background: var(--etu-blue-soft); }
 
+/* Keep the admin workspace and its metric cards fluid at desktop and browser zoom. */
+.admin-shell { width: 100%; min-width: 0; grid-template-columns: minmax(220px,248px) minmax(0,1fr); }
+.admin-main { width: auto; max-width: none; min-width: 0; margin: 0; }
+.admin-content { width: 100%; max-width: 1440px; min-width: 0; box-sizing: border-box; }
+.admin-content > .admin-header { width: 100%; min-width: 0; }
+.admin-content > .admin-header > div { min-width: 0; }
+.admin-stat-grid { display: grid; width: 100%; min-width: 0; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch; }
+.admin-stat { width: 100%; min-width: 0; box-sizing: border-box; }
+.admin-stat > div:last-child { min-width: 0; flex: 1 1 auto; }
+.admin-dash-grid { width: 100%; min-width: 0; }
+
 /* Aggregate connection map. The globe is illustrative; the UI only renders grouped counts. */
 .connection-map-page { display: grid; gap: 16px; }
 .connection-map-hero { overflow: hidden; border: 1px solid var(--etu-line); border-radius: 18px; background: #fff; box-shadow: 0 4px 16px rgba(22,55,112,.035); }
