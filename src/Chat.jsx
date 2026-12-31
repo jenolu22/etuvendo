@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCheck, ChevronRight, Mic, MicOff, Paperclip, Phone, Play, Send, ShoppingBag, Smile, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
+import MediaImage from './MediaImage.jsx';
 
 const nameOf = user => user?.nom || user?.name || 'Étudiant';
 const stickers = {
@@ -11,9 +12,10 @@ const stickers = {
 };
 
 function Avatar({ user, mini }) {
+  const fallback = <span className={'avatar ' + (mini ? 'mini' : '')}>{nameOf(user).split(' ').slice(0, 2).map(x => x[0]).join('').toUpperCase()}</span>;
   return user?.avatar_url
-    ? <img className={'avatar-img ' + (mini ? 'mini' : '')} src={user.avatar_url} alt={nameOf(user)} />
-    : <span className={'avatar ' + (mini ? 'mini' : '')}>{nameOf(user).split(' ').slice(0, 2).map(x => x[0]).join('').toUpperCase()}</span>;
+    ? <MediaImage className={'avatar-img ' + (mini ? 'mini' : '')} src={user.avatar_url} alt={nameOf(user)}>{fallback}</MediaImage>
+    : fallback;
 }
 
 function formatDuration(value = 0) {
@@ -323,7 +325,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
         <div className="chat-message-content">
           <small>{mine ? 'Toi' : nameOf(message.auteur)}</small>
           {audio ? <VoicePlayer src={content.slice(9)} />
-            : image && attachment ? <a className="chat-attachment-image" href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name} /></a>
+            : image && attachment ? <a className="chat-attachment-image" href={attachment.url} target="_blank" rel="noreferrer"><MediaImage src={attachment.url} alt={attachment.name}><span className="chat-media-unavailable">Image indisponible</span></MediaImage></a>
               : file && attachment ? <a className="chat-attachment-file" href={attachment.url} target="_blank" rel="noreferrer"><Paperclip size={18} /><span><strong>{attachment.name}</strong><small>{attachment.mime}</small></span></a>
                 : <div className={'chat-bubble ' + (mine ? 'mine' : '') + (callMessage ? ' chat-call-record' : '')}>{callMessage && <Phone size={16} aria-hidden="true" />}{content}</div>}
           <div className="chat-message-meta"><time>{message.horodatage ? new Date(message.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</time>{mine && <span className={'chat-message-status ' + (message.lu_at ? 'read' : '')} title={message.lu_at ? 'Lu' : String(message.id).startsWith('local-') ? 'Envoi en cours' : 'Envoyé'} aria-label={message.lu_at ? 'Message lu' : String(message.id).startsWith('local-') ? 'Envoi en cours' : 'Message envoyé'}>{String(message.id).startsWith('local-') ? '…' : message.lu_at ? <CheckCheck size={15} /> : <Check size={15} />}</span>}</div>
@@ -343,7 +345,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
     </header>
     {callNotice && <div className="chat-call-notice" role="status">{callNotice}<button type="button" aria-label="Fermer" onClick={() => setCallNotice('')}><X size={17} /></button></div>}
     {conversation?.annonce?.titre && <button type="button" className="chat-product-context" onClick={() => go('detail', conversation.annonce)} aria-label={`Ouvrir l’annonce ${conversation.annonce.titre}`}>
-      <span className="chat-product-thumb">{conversation.annonce.photos?.[0] ? <img src={conversation.annonce.photos[0]} alt="" /> : <ShoppingBag size={20} />}</span>
+      <span className="chat-product-thumb">{conversation.annonce.photos?.[0] ? <MediaImage src={conversation.annonce.photos[0]} alt=""><ShoppingBag size={20} /></MediaImage> : <ShoppingBag size={20} />}</span>
       <span className="chat-product-info"><small className="chat-product-eyebrow">Annonce partagée</small><strong>{conversation.annonce.titre}</strong><span className="chat-product-meta">{conversation.annonce.prix_fc != null && <b>{Number(conversation.annonce.prix_fc).toLocaleString('fr-FR')} FC</b>}{conversation.annonce.etat && <i>{conversation.annonce.etat}</i>}</span></span>
       <span className="chat-product-open">Voir<ChevronRight size={16} /></span>
     </button>}
