@@ -118,6 +118,28 @@ body { background: var(--surface); color: var(--text); }
 .profile-security-form { max-width: 650px; gap: 18px; }.profile-security-note { display: flex; align-items: center; gap: 11px; padding: 13px; border-radius: 13px; color: var(--etu-blue); background: var(--etu-blue-soft); }.profile-security-note span { display: grid; gap: 3px; }.profile-security-note strong { font-size: 12px; }.profile-security-note small { color: var(--muted); font-size: 10px; }
 .profile-listings-grid { display: grid; gap: 9px; }.profile-listing-card { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 10px; border: 1px solid #e1eaf8; border-radius: 14px; color: var(--text); background: #fff; text-align: left; }.profile-listing-card:hover { border-color: #9bb8ee; background: #fbfdff; }.profile-listing-image { display: grid; width: 64px; height: 64px; flex: 0 0 64px; place-items: center; overflow: hidden; border-radius: 11px; color: var(--etu-blue); background: var(--etu-blue-soft); }.profile-listing-image img { width: 100%; height: 100%; object-fit: cover; }.profile-listing-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }.profile-listing-copy strong,.profile-listing-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.profile-listing-copy strong { font-size: 12px; }.profile-listing-copy small { color: var(--muted); font-size: 10px; }.profile-listing-copy b { color: var(--etu-blue-deep); font-size: 12px; }.profile-listings-state { display: grid; min-height: 260px; place-content: center; justify-items: center; gap: 9px; text-align: center; }.profile-listings-state > span { display: grid; width: 56px; height: 56px; place-items: center; border-radius: 17px; color: var(--etu-blue); background: var(--etu-blue-soft); }.profile-listings-state strong { font: 650 17px var(--font-title); }.profile-listings-state p { max-width: 330px; margin: 0 0 6px; color: var(--muted); font-size: 11px; line-height: 1.55; }
 
+/* Institution selector: show campus logos in both the selected field and menu. */
+.institution-picker { position: relative; min-width: 0; }
+.institution-picker-trigger { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 11px; padding: 6px 14px 6px 8px; border: 1px solid #cfdcf0; border-radius: 15px; color: var(--etu-ink); background: #fff; text-align: left; box-shadow: 0 2px 7px rgba(25,58,115,.035); }
+.institution-picker-trigger:hover { border-color: #91afe8; background: #fcfdff; }
+.institution-picker-trigger:focus-visible,.institution-picker-option:focus-visible { outline: 3px solid rgba(20,88,212,.22); outline-offset: 2px; }
+.institution-picker-trigger:disabled { opacity: .65; cursor: wait; }
+.institution-picker-mark { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; overflow: hidden; border: 1px solid #e1e9f6; border-radius: 12px; color: var(--etu-blue); background: #f0f5ff; font-size: 16px; font-weight: 800; }
+.institution-picker-mark img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.institution-picker-name { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.institution-picker-name strong,.institution-picker-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.institution-picker-name strong { color: var(--etu-ink); font-size: 12px; font-weight: 700; }
+.institution-picker-name small { color: var(--muted); font-size: 10px; }
+.institution-picker-chevron { flex: 0 0 auto; color: #7385a3; transition: transform .18s ease; }
+.institution-picker-chevron.open { transform: rotate(180deg); }
+.institution-picker-options { position: absolute; z-index: 80; top: calc(100% + 7px); right: 0; left: 0; display: grid; max-height: min(280px,42vh); gap: 3px; overflow-y: auto; padding: 6px; border: 1px solid #d9e4f4; border-radius: 16px; background: #fff; box-shadow: 0 16px 38px rgba(19,45,96,.18); }
+.institution-picker-option { display: flex; min-height: 54px; align-items: center; gap: 10px; padding: 6px 9px; border: 0; border-radius: 11px; color: var(--etu-blue); background: #fff; text-align: left; }
+.institution-picker-option:hover,.institution-picker-option.selected { background: #f0f5ff; }
+.institution-picker-option > svg { flex: 0 0 auto; }
+.institution-picker-option .institution-picker-mark { width: 38px; height: 38px; flex-basis: 38px; border-radius: 10px; }
+.institution-picker-option .institution-picker-name strong { font-size: 11px; }
+.institution-picker-option .institution-picker-name small { font-size: 10px; }
+
 /* Conversation visuals: full-height thread, robust keyboard-safe composer, blue audio call screens. */
 .chat-screen { border: 1px solid var(--etu-line); border-radius: 18px; background: #fff; box-shadow: 0 8px 26px rgba(20,66,140,.06); }
 .chat-topbar { min-height: 68px; border-bottom-color: var(--etu-line); }.chat-call { color: var(--etu-blue); background: var(--etu-blue-soft); }
