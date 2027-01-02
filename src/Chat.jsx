@@ -5,6 +5,32 @@ import { useAudioCall } from './useAudioCall.js';
 import MediaImage from './MediaImage.jsx';
 
 const nameOf = user => user?.nom || user?.name || 'Étudiant';
+function mergeServerMessages(current = [], incoming = []) {
+  const messages = [...current];
+  for (const saved of incoming) {
+    const savedId = String(saved.id);
+    if (messages.some(message => String(message.id) === savedId)) continue;
+    const savedTime = new Date(saved.horodatage || saved.created_at || 0).getTime();
+    const optimisticIndex = messages.findIndex(message => {
+      if (!String(message.id).startsWith('local-')) return false;
+      if (String(message.auteur_id) !== String(saved.auteur_id) || message.contenu !== saved.contenu) return false;
+      const localTime = new Date(message.horodatage || 0).getTime();
+      return !savedTime || !localTime || Math.abs(savedTime - localTime) < 120_000;
+    });
+    if (optimisticIndex >= 0) messages[optimisticIndex] = saved;
+    else messages.push(saved);
+  }
+  return messages;
+}
+
+function reconcileSentMessage(current, optimisticId, saved) {
+  const messages = current?.messages || [];
+  if (messages.some(message => String(message.id) === String(saved.id))) {
+    return { ...current, messages: messages.filter(message => message.id !== optimisticId) };
+  }
+  return { ...current, messages: messages.map(message => message.id === optimisticId ? saved : message) };
+}
+
 const stickers = {
   Réactions: ['👋','😊','😂','😍','🥰','😎','😭','😅','🤔','🙌','👏','🙏','❤️','💙','🔥','✨'],
   Campus: ['📚','📖','📝','🎓','💻','🖥️','📱','🧮','🖊️','📐','🔬','🎒','🏫','☕','✅','💬'],
@@ -136,7 +162,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
       const messages = data.messages || [];
       newestId.current = Math.max(newestId.current, ...messages.map(message => Number(message.id) || 0));
       setHasOlder(messages.length >= 50);
-      setConversation(current => ({ ...data, messages }));
+      setConversation(current => ({ ...data, messages: mergeServerMessages(current?.messages || [], messages) }));
     }).catch(() => {});
     return () => { active = false; };
   }, [initial.id]);
@@ -147,7 +173,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
         const result = await api(`/conversations/${initial.id}/messages?after_id=${newestId.current}`);
         if (result.messages?.length) {
           newestId.current = Math.max(newestId.current, ...result.messages.map(message => Number(message.id) || 0));
-          setConversation(current => ({ ...current, correspondant_en_ligne: result.correspondant_en_ligne, correspondant_ecrit: result.correspondant_ecrit, messages: [...(current?.messages || []), ...result.messages] }));
+          setConversation(current => ({ ...current, correspondant_en_ligne: result.correspondant_en_ligne, correspondant_ecrit: result.correspondant_ecrit, messages: mergeServerMessages(current?.messages || [], result.messages) }));
         } else setConversation(current => ({ ...current, correspondant_en_ligne: result.correspondant_en_ligne, correspondant_ecrit: result.correspondant_ecrit }));
       } catch {}
     };
@@ -200,7 +226,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
     try {
       const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: value } });
       newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
-      setConversation(current => ({ ...current, messages: (current?.messages || []).map(message => message.id === optimistic.id ? saved : message) }));
+      setConversation(current => reconcileSentMessage(current, optimistic.id, saved));
     } catch (error) {
       setConversation(current => ({ ...current, messages: (current?.messages || []).filter(message => message.id !== optimistic.id) }));
       setText(value); toast(error.message);
@@ -286,7 +312,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
       setConversation(current => ({ ...current, messages: [...(current?.messages || []), optimistic] }));
       const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: '[[audio]]' + result.url } });
       newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
-      setConversation(current => ({ ...current, messages: (current?.messages || []).map(message => message.id === optimisticId ? saved : message) }));
+      setConversation(current => reconcileSentMessage(current, optimisticId, saved));
       URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); setWave([]);
     } catch (error) { toast(error.message); } finally { setVoiceBusy(false); }
   }
@@ -301,7 +327,7 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
         const kind = uploaded.mime.startsWith('image/') ? 'image' : 'file';
         const saved = await api(`/conversations/${initial.id}/messages`, { method: 'POST', body: { contenu: `[[${kind}]]${JSON.stringify(uploaded)}` } });
         newestId.current = Math.max(newestId.current, Number(saved.id) || 0);
-        setConversation(current => ({ ...current, messages: [...(current?.messages || []), saved] }));
+        setConversation(current => ({ ...current, messages: mergeServerMessages(current?.messages || [], [saved]) }));
       }
       setFiles([]);
     } catch (error) { toast(error.message); } finally { setSending(false); }
