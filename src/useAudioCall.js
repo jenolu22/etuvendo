@@ -15,6 +15,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
   const remoteAudio = useRef(null);
   const pendingCandidates = useRef([]);
   const callId = useRef(null);
+  const acceptingCall = useRef(false);
   toastRef.current = toast;
 
   useEffect(() => { stateRef.current = state; }, [state]);
@@ -28,6 +29,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') return 'Autorise le micro dans les réglages du navigateur, puis réessaie.';
     if (error?.name === 'NotFoundError') return 'Aucun micro n’a été détecté sur cet appareil.';
     if (error?.name === 'NotReadableError') return 'Le micro est déjà utilisé par une autre application. Ferme-la puis réessaie.';
+    if (/offre audio reçue est absente|réponse audio reçue est absente/i.test(error?.message || '')) return 'Le signal de l’appel est incomplet. Raccroche des deux côtés puis relance un nouvel appel.';
     if (/setRemoteDescription|SessionDescription|SDP|ICE candidate|InvalidAccessError/i.test(error?.message || '')) return 'La connexion audio n’a pas pu être établie. Relance l’appel. Si le problème continue, le relais réseau doit être vérifié.';
     if (error?.message === 'Failed to fetch' || error?.name === 'TypeError') return 'Le service d’appel ne répond pas. Vérifie Internet puis réessaie.';
     return 'Impossible de démarrer l’appel. Vérifie le micro et ta connexion Internet, puis réessaie.';
@@ -44,8 +46,10 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     setAudioNeedsTap(false);
     pendingCandidates.current = [];
     callId.current = null;
+    acceptingCall.current = false;
     if (remoteAudio.current) remoteAudio.current.srcObject = null;
     setIncoming(null);
+    stateRef.current = 'idle';
     setState('idle');
   }, [sendSignal]);
 
@@ -110,11 +114,12 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     };
     const failed = () => {
       if (stateRef.current === 'idle') return;
+      stateRef.current = 'failed';
       setState('failed');
       toastRef.current('La connexion audio est bloquée par ce réseau. Vérifie Internet ou réessaie depuis un autre réseau.');
     };
     peer.onconnectionstatechange = () => {
-      if (peer.connectionState === 'connected') setState('active');
+      if (peer.connectionState === 'connected') { stateRef.current = 'active'; setState('active'); }
       if (peer.connectionState === 'failed') failed();
     };
     peer.oniceconnectionstatechange = () => {
@@ -129,6 +134,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return toastRef.current('Les appels ne sont pas pris en charge par ce navigateur.');
     callId.current = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     try {
+      stateRef.current = 'calling';
       setState('calling');
       const peer = await createConnection();
       const offer = await peer.createOffer();
@@ -141,11 +147,18 @@ export function useAudioCall(conversationId, toast, enabled = true) {
   }, [close, createConnection, sendSignal, enabled]);
 
   const acceptCall = useCallback(async () => {
-    if (!incoming) return;
+    if (!incoming || acceptingCall.current) return;
+    acceptingCall.current = true;
+    stateRef.current = 'connecting';
+    setState('connecting');
     callId.current = incoming.call_id || callId.current || `legacy-${Date.now()}`;
     try {
+      const offerSdp = typeof incoming.sdp === 'string' ? incoming.sdp : '';
+      if (!offerSdp.trimStart().startsWith('v=0')) {
+        throw new Error('L’offre audio reçue est absente ou incomplète.');
+      }
       const peer = await createConnection();
-      await peer.setRemoteDescription({ type: incoming.type, sdp: incoming.sdp });
+      await peer.setRemoteDescription({ type: 'offer', sdp: offerSdp });
       const candidates = pendingCandidates.current.filter(item => !item.callId || item.callId === callId.current);
       pendingCandidates.current = [];
       for (const item of candidates) await peer.addIceCandidate(item.candidate).catch(() => {});
@@ -153,10 +166,14 @@ export function useAudioCall(conversationId, toast, enabled = true) {
       await peer.setLocalDescription(answer);
       await sendSignal('answer', { type: peer.localDescription.type, sdp: peer.localDescription.sdp });
       setIncoming(null);
+      stateRef.current = 'connecting';
       setState('connecting');
     } catch (error) {
+      console.error('[EtuVendo appel] échec à la réponse', { name: error?.name, message: error?.message, offerReceived: Boolean(incoming?.sdp), offerLength: typeof incoming?.sdp === 'string' ? incoming.sdp.length : 0 });
       close();
       toastRef.current(explainCallError(error));
+    } finally {
+      acceptingCall.current = false;
     }
   }, [close, createConnection, incoming, sendSignal]);
 
@@ -164,6 +181,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     if (incoming?.call_id) callId.current = incoming.call_id;
     sendSignal('reject').catch(() => {});
     setIncoming(null);
+    stateRef.current = 'idle';
     setState('idle');
     callId.current = null;
   }, [incoming, sendSignal]);
@@ -184,12 +202,16 @@ export function useAudioCall(conversationId, toast, enabled = true) {
           if (signal.type === 'offer' && stateRef.current === 'idle') {
             callId.current = signalCallId || `legacy-${Date.now()}`;
             setIncoming(payload);
+            stateRef.current = 'incoming';
             setState('incoming');
           } else if (signal.type === 'answer' && connection.current && !connection.current.remoteDescription && (!signalCallId || signalCallId === callId.current)) {
-            await connection.current.setRemoteDescription({ type: payload.type, sdp: payload.sdp });
+            const answerSdp = typeof payload.sdp === 'string' ? payload.sdp : '';
+            if (!answerSdp.trimStart().startsWith('v=0')) throw new Error('La réponse audio reçue est absente ou incomplète.');
+            await connection.current.setRemoteDescription({ type: 'answer', sdp: answerSdp });
             const candidates = pendingCandidates.current.filter(item => !item.callId || item.callId === callId.current);
             pendingCandidates.current = [];
             for (const item of candidates) await connection.current.addIceCandidate(item.candidate).catch(() => {});
+            stateRef.current = 'connecting';
             setState('connecting');
           } else if (signal.type === 'candidate') {
             const candidate = { candidate: { candidate: payload.candidate, sdpMid: payload.sdpMid, sdpMLineIndex: payload.sdpMLineIndex, usernameFragment: payload.usernameFragment }, callId: signalCallId };
@@ -204,6 +226,8 @@ export function useAudioCall(conversationId, toast, enabled = true) {
         }
       } catch (error) {
         if (error?.name === 'InvalidAccessError' || /SessionDescription|setRemoteDescription|SDP/i.test(error?.message || '')) {
+          console.error('[EtuVendo appel] réponse audio invalide', { name: error?.name, message: error?.message });
+          stateRef.current = 'failed';
           setState('failed');
           toastRef.current(explainCallError(error));
         }
