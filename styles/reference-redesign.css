@@ -273,6 +273,8 @@ body { font-size: 16px; line-height: 1.5; }
 .admin-stat, .admin-panel, .admin-table-wrap { border-color: var(--etu-line); }
 .admin-content .admin-header h1 { color: var(--etu-ink); }
 .admin-content .admin-header p { color: var(--etu-secondary-ink); }
+.page-heading > div { flex: 1 1 auto; min-width: 0; }
+.page-heading .campus-label { flex: 0 0 auto; }
 .admin-catalog-grid { grid-template-columns: minmax(0,1.5fr) minmax(280px,1fr); gap: 24px; }
 .admin-catalog-grid > section.admin-panel { grid-column: 1; grid-row: 1; }
 .admin-catalog-grid > form.admin-panel { grid-column: 2; grid-row: 1; }
