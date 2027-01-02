@@ -7,6 +7,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
   const [incoming, setIncoming] = useState(null);
   const [muted, setMuted] = useState(false);
   const [remoteMuted, setRemoteMuted] = useState(false);
+  const [audioNeedsTap, setAudioNeedsTap] = useState(false);
   const stateRef = useRef('idle');
   const toastRef = useRef(toast);
   const connection = useRef(null);
@@ -40,6 +41,7 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     stream.current = null;
     setMuted(false);
     setRemoteMuted(false);
+    setAudioNeedsTap(false);
     pendingCandidates.current = [];
     callId.current = null;
     if (remoteAudio.current) remoteAudio.current.srcObject = null;
@@ -54,8 +56,22 @@ export function useAudioCall(conversationId, toast, enabled = true) {
   }, [muted]);
 
   const toggleRemoteAudio = useCallback(() => {
-    setRemoteMuted(value => !value);
-  }, []);
+    const audio = remoteAudio.current;
+    if (audioNeedsTap) {
+      setRemoteMuted(false);
+      if (audio) {
+        audio.muted = false;
+        audio.play().then(() => setAudioNeedsTap(false)).catch(() => setAudioNeedsTap(true));
+      }
+      return;
+    }
+    const next = !remoteMuted;
+    setRemoteMuted(next);
+    if (audio) {
+      audio.muted = next;
+      audio.play().then(() => { if (!next) setAudioNeedsTap(false); }).catch(() => setAudioNeedsTap(true));
+    }
+  }, [audioNeedsTap, remoteMuted]);
 
   const createConnection = useCallback(async () => {
     let iceServers = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
@@ -75,7 +91,10 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     peer.ontrack = event => {
       if (remoteAudio.current) {
         remoteAudio.current.srcObject = event.streams[0];
-        remoteAudio.current.play().catch(() => toastRef.current('Appuie sur la lecture audio de ton appareil pour entendre l’appel.'));
+        remoteAudio.current.play().then(() => setAudioNeedsTap(false)).catch(() => {
+          setAudioNeedsTap(true);
+          toastRef.current('Appuie sur « Activer le son » pour entendre ton correspondant.');
+        });
       }
     };
     peer.onicecandidate = event => {
@@ -205,5 +224,5 @@ export function useAudioCall(conversationId, toast, enabled = true) {
     return () => clearTimeout(timeout);
   }, [close, state]);
 
-  return { state, incoming, muted, remoteMuted, toggleMute, toggleRemoteAudio, startCall, acceptCall, declineCall, hangUp: () => close(true), remoteAudio };
+  return { state, incoming, muted, remoteMuted, audioNeedsTap, toggleMute, toggleRemoteAudio, startCall, acceptCall, declineCall, hangUp: () => close(true), remoteAudio };
 }
