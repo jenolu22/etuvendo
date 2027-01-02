@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Bell, BookOpen, Check, CheckCheck, ChevronDown, ChevronRight, Eye, EyeOff, Home as HomeIcon, Info, Laptop, LogOut, MapPin, Menu, MessageCircle, Mic, PackageOpen, Paperclip, Pause, Pencil, Phone, Play, Plus, Search, Send, ShieldCheck, ShoppingBag, Smile, Store, UserRound, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Bell, BookOpen, Check, CheckCheck, ChevronDown, ChevronRight, Eye, EyeOff, Home as HomeIcon, Info, Laptop, LogOut, MapPin, Menu, MessageCircle, Mic, Moon, PackageOpen, Paperclip, Pause, Pencil, Phone, Play, Plus, Search, Send, ShieldCheck, ShoppingBag, Smile, Store, Sun, UserRound, Users, X } from 'lucide-react';
 import { api, clearSession, getToken, getUser, setSession } from './api.js';
 import { compressImageFile } from './imageCompression.js';
 import { useMarketplace } from './Layout.jsx';
@@ -64,7 +64,7 @@ function PhotoFilePreview({ file, alt }) {
 function EmptyState({ icon: StateIcon = MessageCircle, title, text, action, onAction }) {
   return <section className="designed-empty"><span className="empty-illustration"><StateIcon size={34} strokeWidth={1.5} /><i /><i /></span><h2>{title}</h2><p>{text}</p>{action && <button className="btn btn-primary" type="button" onClick={onAction}>{action}<ArrowRight size={16} /></button>}</section>;
 }
-function Topbar({ user, go, unread, onLogout, activeRoute }) {
+function Topbar({ user, go, unread, onLogout, activeRoute, theme, onToggleTheme }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = route => { setMenuOpen(false); go(route); };
   useEffect(() => {
@@ -82,6 +82,7 @@ function Topbar({ user, go, unread, onLogout, activeRoute }) {
       <button className="brand" onClick={() => go('home')} aria-label="EtuVendo, accueil"><img className="logo-img" src={logo} alt="" /><span className="brand-title"><strong>EtuVendo</strong><span>{user?.institution?.nom || 'Le marché de ton campus'}</span></span></button>
       <div className="topbar-page"><span>ESPACE ÉTUDIANT</span><strong>{pageNames[activeRoute] || 'EtuVendo'}</strong></div>
       <div className="top-actions">
+        <button className="icon-btn theme-toggle" type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Activer le mode clair' : 'Activer le mode sombre'} aria-pressed={theme === 'dark'} title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
         <button className="icon-btn notif-btn" onClick={() => go('notifications')} aria-label="Notifications"><Icon type="bell" /></button>
         <button className="profile-chip profile-chip-rich" onClick={() => go('profile')} aria-label="Ouvrir mon profil"><Avatar user={user} mini /><span className="profile-summary"><strong>{label(user)}</strong><small>{user?.institution?.nom || 'Compte étudiant'}</small></span><ChevronRight size={15} /></button>
         <button className="icon-btn hamburger-btn" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="etuvendo-navigation"><Menu size={21} /></button>
@@ -105,7 +106,7 @@ function Nav({ route, go, unread, user, onLogout }) {
     <div className="nav-side-footer"><div className="nav-trust"><BadgeCheck size={18} /><span><strong>Entre étudiants</strong><small>Achète et vends sur ton campus</small></span></div><button className="nav-account" onClick={() => go('profile')}><Avatar user={user} mini /><span>{label(user)}</span></button><button className="nav-logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18} /></button></div>
   </nav>;
 }
-function Shell({ children, user, route, go, unread, onLogout }) { return <div className={'app-shell route-' + route}><Topbar user={user} go={go} unread={unread} onLogout={onLogout} activeRoute={route} /><main className={'app-layout ' + (route === 'chat' ? 'chat-app-layout' : '')}><section className="view">{children}</section></main><Nav route={route} go={go} unread={unread} user={user} onLogout={onLogout} /></div>; }
+function Shell({ children, user, route, go, unread, onLogout, theme, onToggleTheme }) { return <div className={'app-shell route-' + route}><Topbar user={user} go={go} unread={unread} onLogout={onLogout} activeRoute={route} theme={theme} onToggleTheme={onToggleTheme} /><main className={'app-layout ' + (route === 'chat' ? 'chat-app-layout' : '')}><section className="view">{children}</section></main><Nav route={route} go={go} unread={unread} user={user} onLogout={onLogout} /></div>; }
 function Home({ route, go, toast, categories = [] }) {
   const [items, setItems] = useState([]), [visibleCount, setVisibleCount] = useState(12), [hasMore, setHasMore] = useState(false), [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true), [query, setQuery] = useState(''), [category, setCategory] = useState('tout'), [slide, setSlide] = useState(0);

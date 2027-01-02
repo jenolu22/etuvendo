@@ -1,0 +1,188 @@
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --etu-canvas: #0b1220;
+  --etu-paper: #141f31;
+  --etu-blue: #83adff;
+  --etu-blue-deep: #a8c4ff;
+  --etu-blue-soft: #1c2c46;
+  --etu-orange: #ff913e;
+  --etu-orange-soft: #38281d;
+  --etu-ink: #edf3ff;
+  --etu-secondary-ink: #b0bdd2;
+  --etu-line: #2a3951;
+  --etu-positive: #5bd5a0;
+  --etu-negative: #ff837e;
+  --etu-call-base: #071833;
+  --etu-call-raised: #1b3767;
+  --etu-shadow: 0 8px 28px rgba(0,0,0,.24);
+  --surface: #0b1220;
+  --surface-soft: #101a2b;
+  --surface-lowest: #141f31;
+  --surface-low: #19263a;
+  --surface-mid: #223149;
+  --surface-high: #2c3b53;
+  --surface-highest: #35455f;
+  --text: #edf3ff;
+  --muted: #adbbd1;
+  --outline: #2a3951;
+  --primary: #83adff;
+  --primary-deep: #a8c4ff;
+  --primary-soft: #1c2c46;
+  --primary-soft-text: #dce8ff;
+  --accent: #ff913e;
+  --accent-deep: #ffb173;
+  --accent-soft: #38281d;
+  --success: #5bd5a0;
+  --success-soft: #153528;
+  --danger: #ff837e;
+  --etu-negative-soft: #3a2025;
+  --shadow-sm: 0 2px 6px rgba(0,0,0,.2);
+  --shadow-md: 0 5px 18px rgba(0,0,0,.24);
+  --shadow-lg: 0 16px 38px rgba(0,0,0,.32);
+}
+
+:root[data-theme='dark'] body,
+:root[data-theme='dark'] .app-shell,
+:root[data-theme='dark'] .app-layout,
+:root[data-theme='dark'] .admin-shell,
+:root[data-theme='dark'] .admin-main,
+:root[data-theme='dark'] .admin-content {
+  background: var(--surface);
+  color: var(--text);
+}
+
+:root[data-theme='dark'] .topbar,
+:root[data-theme='dark'] .bottom-nav,
+:root[data-theme='dark'] .mobile-menu,
+:root[data-theme='dark'] .card,
+:root[data-theme='dark'] .panel,
+:root[data-theme='dark'] .auth-card,
+:root[data-theme='dark'] .admin-topbar,
+:root[data-theme='dark'] .admin-panel,
+:root[data-theme='dark'] .admin-stat,
+:root[data-theme='dark'] .admin-table-wrap,
+:root[data-theme='dark'] .user-drawer,
+:root[data-theme='dark'] .profile-overview-card,
+:root[data-theme='dark'] .profile-section-card,
+:root[data-theme='dark'] .profile-edit-card,
+:root[data-theme='dark'] .detail-card,
+:root[data-theme='dark'] .listing-create-form,
+:root[data-theme='dark'] .listing-card,
+:root[data-theme='dark'] .chat-screen,
+:root[data-theme='dark'] .chat-topbar,
+:root[data-theme='dark'] .chat-compose-area,
+:root[data-theme='dark'] .chat-compose,
+:root[data-theme='dark'] .inbox-row,
+:root[data-theme='dark'] .notification-row {
+  background-color: var(--surface-lowest);
+  color: var(--text);
+  border-color: var(--outline);
+}
+
+:root[data-theme='dark'] .app-layout,
+:root[data-theme='dark'] .chat-thread,
+:root[data-theme='dark'] .admin-toolbar,
+:root[data-theme='dark'] .admin-data-table th,
+:root[data-theme='dark'] .role-card,
+:root[data-theme='dark'] .drawer-facts,
+:root[data-theme='dark'] .admin-search,
+:root[data-theme='dark'] .filter-pill,
+:root[data-theme='dark'] .profile-tabs button {
+  background-color: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--outline);
+}
+
+:root[data-theme='dark'] .input,
+:root[data-theme='dark'] .textarea,
+:root[data-theme='dark'] .select,
+:root[data-theme='dark'] .form .input,
+:root[data-theme='dark'] .form .textarea,
+:root[data-theme='dark'] .form .select,
+:root[data-theme='dark'] .admin-toolbar input,
+:root[data-theme='dark'] .admin-toolbar select,
+:root[data-theme='dark'] .admin-date-filters input,
+:root[data-theme='dark'] .role-member select,
+:root[data-theme='dark'] .admin-modal .input,
+:root[data-theme='dark'] .admin-auth-card .input {
+  background: #101a2a;
+  color: var(--text);
+  border-color: #394b66;
+}
+
+:root[data-theme='dark'] .input::placeholder,
+:root[data-theme='dark'] .textarea::placeholder,
+:root[data-theme='dark'] .compose-input::placeholder,
+:root[data-theme='dark'] .admin-search input::placeholder {
+  color: #9aabc5;
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .page-heading h1,
+:root[data-theme='dark'] .section-title h2,
+:root[data-theme='dark'] .detail-title,
+:root[data-theme='dark'] .admin-panel > header h2,
+:root[data-theme='dark'] .admin-content .admin-header h1,
+:root[data-theme='dark'] .listing-card .title,
+:root[data-theme='dark'] .profile-overview-card strong,
+:root[data-theme='dark'] .chat-top-person strong,
+:root[data-theme='dark'] .inbox-copy strong,
+:root[data-theme='dark'] .admin-catalog-row strong {
+  color: var(--text);
+}
+
+:root[data-theme='dark'] .page-heading p,
+:root[data-theme='dark'] .section-title p,
+:root[data-theme='dark'] .meta,
+:root[data-theme='dark'] .admin-content .admin-header p,
+:root[data-theme='dark'] .admin-catalog-row small,
+:root[data-theme='dark'] .admin-help-text,
+:root[data-theme='dark'] .profile-info-row,
+:root[data-theme='dark'] .chat-message-content > small,
+:root[data-theme='dark'] .chat-message-meta time,
+:root[data-theme='dark'] .inbox-copy small,
+:root[data-theme='dark'] .inbox-copy > span {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .chat-bubble:not(.mine) {
+  color: var(--text);
+  background: #1b2940;
+  border-color: #31425c;
+}
+:root[data-theme='dark'] .chat-bubble.mine { color: #fff; background: #2459c6; border-color: #3971df; }
+:root[data-theme='dark'] .compose-icon { color: #bdcbe1; }
+:root[data-theme='dark'] .listing-card .product-art,
+:root[data-theme='dark'] .product-gallery .detail-media,
+:root[data-theme='dark'] .photo-picker,
+:root[data-theme='dark'] .photo-picker-item,
+:root[data-theme='dark'] .gallery-thumb { background: #1a273b; border-color: var(--outline); }
+:root[data-theme='dark'] .filter-pill.active { background: var(--primary); color: #081326; }
+:root[data-theme='dark'] .admin-data-table td,
+:root[data-theme='dark'] .admin-data-table th,
+:root[data-theme='dark'] .admin-catalog-row,
+:root[data-theme='dark'] .setting-row,
+:root[data-theme='dark'] .admin-panel > header,
+:root[data-theme='dark'] .admin-pagination { border-color: var(--outline); }
+:root[data-theme='dark'] .admin-secondary,
+:root[data-theme='dark'] .admin-pagination button,
+:root[data-theme='dark'] .profile-tabs button.active {
+  background: #1b2940;
+  color: var(--text);
+  border-color: #354761;
+}
+:root[data-theme='dark'] .admin-primary,
+:root[data-theme='dark'] .btn-primary { color: #081326; background: #83adff; }
+:root[data-theme='dark'] .btn-accent { color: #1a120a; background: #ff913e; }
+:root[data-theme='dark'] .admin-theme-toggle { flex: 0 0 44px; }
+:root[data-theme='dark'] .theme-toggle { color: var(--text); background: var(--surface-low); border-color: var(--outline); }
+:root[data-theme='dark'] .hero-panel { color: #fff; }
+:root[data-theme='dark'] .admin-sidebar { color: #fff; }
+:root[data-theme='dark'] .admin-sidebar .admin-nav { color: #e4edff; }
+:root[data-theme='dark'] .admin-sidebar .admin-nav.active { background: rgba(255,255,255,.19); color: #fff; }
+
+@media (max-width: 699px) {
+  .topbar .brand { max-width: calc(100% - 138px); }
+  :root[data-theme='dark'] .bottom-nav { background: rgba(20,31,49,.97); }
+  :root[data-theme='dark'] .admin-theme-toggle { margin-left: auto; }
+}

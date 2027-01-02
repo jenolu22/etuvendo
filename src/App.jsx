@@ -34,6 +34,7 @@ function routeFromLocation() {
 export default function App() {
   const [route, setRoute] = useState(routeFromLocation);
   const [user, setUser] = useState(getUser);
+  const [theme, setTheme] = useState(() => localStorage.getItem('etuvendo-theme') === 'dark' ? 'dark' : 'light');
   const [schools, setSchools] = useState([]);
   const [categories, setCategories] = useState([]);
   const [modules, setModules] = useState(defaultModules);
@@ -47,6 +48,12 @@ export default function App() {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setMessage(''), 3200);
   };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('etuvendo-theme', theme);
+  }, [theme]);
+  const toggleTheme = () => setTheme(current => current === 'dark' ? 'light' : 'dark');
 
   const go = (target, data) => {
     if (data !== undefined) setSelected(data);
@@ -132,7 +139,7 @@ export default function App() {
   else if (route === 'otp') page = <OtpPage />;
   else if (route === 'admin-login') page = <AdminLogin onLogin={() => { setUser(getUser()); go('admin'); }} />;
   else if (route === 'admin') page = getToken() && adminRoles.has(user?.role)
-    ? <Admin onLogout={() => { clearSession(); setUser(null); go('admin-login'); }} />
+    ? <Admin theme={theme} onToggleTheme={toggleTheme} onLogout={() => { clearSession(); setUser(null); go('admin-login'); }} />
     : <AdminLogin onLogin={() => { setUser(getUser()); go('admin'); }} />;
   else if (route === 'search') page = <SearchPage />;
   else if (route === 'detail') page = selected ? <DetailPage /> : <HomePage />;
@@ -150,7 +157,7 @@ export default function App() {
 
   return (
     <MarketplaceProvider value={context}>
-      {showShell ? <Shell user={user} route={route} go={go} unread={unread} onLogout={logout}>{page}</Shell> : page}
+      {showShell ? <Shell user={user} route={route} go={go} unread={unread} onLogout={logout} theme={theme} onToggleTheme={toggleTheme}>{page}</Shell> : page}
       {message && <div className="toast" role="status" aria-live="polite">{message}</div>}
     </MarketplaceProvider>
   );
