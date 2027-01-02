@@ -5,6 +5,19 @@ import { useAudioCall } from './useAudioCall.js';
 import MediaImage from './MediaImage.jsx';
 
 const nameOf = user => user?.nom || user?.name || 'Étudiant';
+function sortMessagesChronologically(messages = []) {
+  return [...messages].sort((a, b) => {
+    const timeA = Date.parse(a.horodatage || a.created_at || '') || 0;
+    const timeB = Date.parse(b.horodatage || b.created_at || '') || 0;
+    if (timeA !== timeB) return timeA - timeB;
+    const localA = String(a.id).startsWith('local-');
+    const localB = String(b.id).startsWith('local-');
+    if (localA !== localB) return localA ? 1 : -1;
+    const idA = Number(String(a.id).replace(/^local-/, '')) || 0;
+    const idB = Number(String(b.id).replace(/^local-/, '')) || 0;
+    return idA - idB;
+  });
+}
 function mergeServerMessages(current = [], incoming = []) {
   const messages = [...current];
   for (const saved of incoming) {
@@ -20,15 +33,15 @@ function mergeServerMessages(current = [], incoming = []) {
     if (optimisticIndex >= 0) messages[optimisticIndex] = saved;
     else messages.push(saved);
   }
-  return messages;
+  return sortMessagesChronologically(messages);
 }
 
 function reconcileSentMessage(current, optimisticId, saved) {
   const messages = current?.messages || [];
   if (messages.some(message => String(message.id) === String(saved.id))) {
-    return { ...current, messages: messages.filter(message => message.id !== optimisticId) };
+    return { ...current, messages: sortMessagesChronologically(messages.filter(message => message.id !== optimisticId)) };
   }
-  return { ...current, messages: messages.map(message => message.id === optimisticId ? saved : message) };
+  return { ...current, messages: sortMessagesChronologically(messages.map(message => message.id === optimisticId ? saved : message)) };
 }
 
 const stickers = {

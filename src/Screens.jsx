@@ -266,7 +266,13 @@ function Messages({ go, toast }) {
       pending = true;
       try {
         const result = await api('/conversations');
-        if (active && Array.isArray(result)) setRows(result);
+        if (active && Array.isArray(result)) {
+          const ordered = [...result].sort((a, b) => {
+            const latestTime = row => Date.parse(row.messages?.[0]?.horodatage || row.updated_at || row.created_at || '') || 0;
+            return latestTime(b) - latestTime(a) || Number(b.id) - Number(a.id);
+          });
+          setRows(ordered);
+        }
       } catch (error) {
         if (showError) toast(error.message);
       } finally {
