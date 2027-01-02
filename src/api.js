@@ -42,7 +42,12 @@ const errorText = (data, status) => {
   if (status === 408 || status === 504) return 'Le serveur met trop de temps à répondre. Vérifie ta connexion et réessaie.';
   if (status === 429) return 'Trop de tentatives en peu de temps. Attends un instant avant de réessayer.';
   if (status === 503 && data?.code === 'OTP_EMAIL_SEND_FAILED') return 'Le service email est momentanément indisponible. Ton inscription n’a pas été finalisée ; réessaie dans quelques minutes.';
-  if (status === 503 || status === 502) return 'Le serveur est temporairement indisponible. Réessaie dans quelques instants.';
+  if (status === 503 || status === 502) {
+    // Keep a useful JSON error from Laravel (for example, the voice storage
+    // disk is not configured) instead of hiding it behind a generic gateway text.
+    if (typeof raw === 'string' && raw.trim() && raw !== 'Erreur API EtuVendo') return raw;
+    return 'Le serveur est temporairement indisponible. Réessaie dans quelques instants.';
+  }
   if (status === 413) return 'Le fichier est trop volumineux. La limite est de 16 Mo.';
   if (status >= 500) return 'Une erreur interne est survenue sur le serveur. Réessaie dans un instant.';
   return raw;

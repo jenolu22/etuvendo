@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCheck, ChevronRight, Mic, MicOff, Paperclip, Phone, Play, Send, ShoppingBag, Smile, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ChevronRight, Mic, MicOff, Paperclip, Phone, Play, RotateCcw, Send, ShoppingBag, Smile, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { api, getUser } from './api.js';
 import { useAudioCall } from './useAudioCall.js';
 import MediaImage from './MediaImage.jsx';
@@ -393,9 +393,9 @@ export default function Chat({ initial, toast, go, voiceCallsEnabled = true }) {
         <div className="voice-preview-header"><span><Mic size={17} /></span><div><strong>Écoute avant l’envoi</strong><small>Vérifie ta note vocale</small></div></div>
         <VoicePlayer src={voiceDraft.preview} label="Aperçu vocal" />
         <div className="voice-preview-actions">
-          <button type="button" className="voice-preview-send" disabled={voiceBusy} onClick={sendVoice}>{voiceBusy ? 'Envoi…' : 'Envoyer la note vocale'}</button>
-          <button type="button" className="voice-preview-rerecord" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); startRecording(true); }}>Réenregistrer</button>
-          <button type="button" className="voice-preview-delete" onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); }}>Supprimer</button>
+          <button type="button" className="voice-preview-send" disabled={voiceBusy} onClick={sendVoice} aria-label={voiceBusy ? 'Envoi de la note vocale' : 'Envoyer la note vocale'}><Send size={17} />{voiceBusy ? 'Envoi…' : 'Envoyer'}</button>
+          <button type="button" className="voice-preview-rerecord" disabled={voiceBusy} onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); startRecording(true); }} aria-label="Réenregistrer la note vocale"><RotateCcw size={16} />Refaire</button>
+          <button type="button" className="voice-preview-delete" disabled={voiceBusy} onClick={() => { URL.revokeObjectURL(voiceDraft.preview); setVoiceDraft(null); }} aria-label="Supprimer la note vocale"><Trash2 size={16} />Supprimer</button>
         </div>
       </div>}
       {files.length > 0 && <div className="attachment-preview">{files.map((file, index) => <div key={file.name + index}><Paperclip size={15} /><span>{file.name}</span><button type="button" onClick={() => setFiles(items => items.filter((_, itemIndex) => itemIndex !== index))} aria-label="Retirer le fichier">×</button></div>)}<button type="button" disabled={sending} onClick={sendFiles}>{sending ? 'Envoi…' : `Envoyer ${files.length} fichier${files.length > 1 ? 's' : ''}`}</button></div>}
