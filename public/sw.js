@@ -1,9 +1,9 @@
-const CACHE_NAME = 'etuvendo-shell-v3';
+const CACHE_NAME = 'etuvendo-shell-v4';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/assets/logo-etuvendo.svg'
+  '/assets/logo-etuvendo.svg',
 ];
 
 self.addEventListener('install', event => {
@@ -51,29 +51,27 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // L'API et les photos distantes ne sont jamais mises en cache par erreur.
+  // L'API et les médias distants ne sont jamais mis en cache par le shell.
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put('/index.html', response.clone()));
-      return response;
-    }).catch(async () => (await caches.match('/index.html')) || Response.error()));
+    const network = fetch(request);
+    const cacheUpdate = network.then(response => {
+      if (response.ok) return caches.open(CACHE_NAME).then(cache => cache.put('/index.html', response.clone()));
+    }).catch(() => {});
+    event.waitUntil(cacheUpdate);
+    event.respondWith(network.catch(async () => (await caches.match('/index.html')) || Response.error()));
     return;
   }
 
   if (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname === '/manifest.webmanifest') {
-    event.respondWith(caches.match(request).then(cached => {
-      const update = fetch(request).then(response => {
-        if (response.ok) {
-          // Clone la réponse avant de la renvoyer : le navigateur peut
-          // commencer à consommer son flux dès qu'elle est retournée.
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
-        }
-        return response;
-      });
-      return cached || update;
-    }));
+    const cached = caches.match(request);
+    const network = fetch(request);
+    const cacheUpdate = network.then(response => {
+      if (response.ok) return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+    }).catch(() => {});
+    // Register the background promise while the fetch event is still active.
+    event.waitUntil(cacheUpdate);
+    event.respondWith(cached.then(hit => hit || network).catch(() => Response.error()));
   }
 });
