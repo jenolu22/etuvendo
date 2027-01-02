@@ -19,6 +19,7 @@ import { MarketplaceProvider } from './Layout.jsx';
 import { api, clearSession, getToken, getUser } from './api.js';
 
 const publicRoutes = new Set(['landing', 'login', 'register', 'otp', 'admin-login']);
+const adminRoles = new Set(['admin', 'super_admin', 'moderateur', 'support']);
 const defaultModules = { marketplace: true, publishing: true, chat: true, voice_calls: true, notifications: true, reviews: true };
 
 function ModulePausedPage({ go }) {
@@ -130,7 +131,7 @@ export default function App() {
   else if (route === 'register') page = <RegisterPage />;
   else if (route === 'otp') page = <OtpPage />;
   else if (route === 'admin-login') page = <AdminLogin onLogin={() => { setUser(getUser()); go('admin'); }} />;
-  else if (route === 'admin') page = getToken()
+  else if (route === 'admin') page = getToken() && adminRoles.has(user?.role)
     ? <Admin onLogout={() => { clearSession(); setUser(null); go('admin-login'); }} />
     : <AdminLogin onLogin={() => { setUser(getUser()); go('admin'); }} />;
   else if (route === 'search') page = <SearchPage />;
